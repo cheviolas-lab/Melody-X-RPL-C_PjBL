@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Data Pelanggan</title>
+  <script>
+    /* Guard sesi: jika belum login, kembali ke LoginAdmin.html.
+       Saat membuka file langsung (file://) penyimpanan kadang terbaca kosong sesaat
+       setelah pindah halaman, jadi halaman dimuat ulang sekali sebelum redirect. */
+    (function () {
+      var k = 'dynamic_beauty_admin_session_v1', r = 'dbs_guard_retry';
+      try {
+        if (localStorage.getItem(k) || sessionStorage.getItem(k)) { sessionStorage.removeItem(r); return; }
+        if (!sessionStorage.getItem(r)) {
+          sessionStorage.setItem(r, '1');
+          document.documentElement.style.visibility = 'hidden';
+          setTimeout(function () { location.reload(); }, 200);
+          return;
+        }
+        sessionStorage.removeItem(r);
+      } catch (e) {}
+      location.replace('LoginAdmin.html');
+    })();
+  </script>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="sidebar-backdrop hidden"></div>
+
+  <div id="adminAppShell" class="app-shell">
+    <!-- ==================== [C2] SIDEBAR NAVIGASI KIRI ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-box">
+          <div class="brand-icon"><!-- Masukkan logo salon Anda di sini --></div>
+          <div>
+            <h1 class="brand-title">DYNAMIC BEAUTY</h1>
+            <p class="brand-subtitle">SALON ADMIN</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="btn-close-mobile" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="sidebar-menu">
+        <div>
+          <p class="menu-group-label">DASHBOARDS</p>
+          <nav class="nav-list">
+            <button onclick="goTo('berandaAdmin.html')" data-nav="dashboard" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📊</span><span>Dashboard</span></span>
+            </button>
+            <button onclick="goTo('PelayananPromo.html')" data-nav="catalog" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💆‍♀️</span><span>Pelayanan &amp; Promo</span></span>
+            </button>
+            <button onclick="goTo('jadwalPesanan.html')" data-nav="booking" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📅</span><span>Jadwal &amp; Pesanan</span></span>
+              <span id="badgePendingBooking" class="nav-badge hidden">0</span>
+            </button>
+            <button onclick="goTo('Keuangan.html')" data-nav="finance" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💰</span><span>Keuangan</span></span>
+            </button>
+            <button onclick="goTo('DataPelanggan.html')" data-nav="customers" class="nav-btn nav-active">
+              <span class="nav-btn-left"><span class="nav-icon">👥</span><span>Data Pelanggan</span></span>
+            </button>
+            <button onclick="goTo('Ulasan.html')" data-nav="reviews" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">⭐</span><span>Ulasan</span></span>
+              <span id="badgeUnrepliedReview" class="nav-badge nav-badge-amber hidden">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sim-box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div onclick="openAdminAccountModal()" title="Klik untuk membuka Pengaturan Akun" style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer; padding:4px 6px; border-radius:12px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.65)'" onmouseout="this.style.background='transparent'">
+              <div class="admin-avatar" id="sidebarAdminAvatar" style="width:36px; height:36px; flex-shrink:0;">DB</div>
+              <div style="min-width:0;">
+                <p id="sidebarAdminName" class="sim-box-title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemilik Salon</p>
+                <p id="sidebarAdminAccountText" class="sim-box-desc" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">admin@dynamicbeauty.id</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openOperationalHoursModal()" title="Pengaturan Jam Operasional" class="btn btn-white btn-xs" style="width:32px; height:32px; padding:0; flex-shrink:0;">
+              ⚙️
+            </button>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="openConfirmModal('Reset Data Contoh?', 'Semua perubahan transaksi, booking, dan katalog akan dikembalikan ke data awal.', resetSeedData)" class="btn btn-white btn-xs" style="flex:1; color:#64748b;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="openConfirmModal('Keluar dari Dashboard?', 'Anda akan kembali ke halaman Login Admin.', handleAdminLogout)" class="btn btn-soft-rose btn-xs" style="flex:1;">
+              ↪ Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== [C3] KOLOM UTAMA & TOPBAR ATAS ==================== -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="hamburgerMenuBtn" onclick="toggleSidebar()" aria-label="Toggle Menu" class="btn-hamburger">☰</button>
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalQuickSearch" onkeyup="handleGlobalSearch(event)" placeholder="Cari pelanggan, kode booking, atau layanan..." class="search-input" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button onclick="openExtraOrderModal()" class="btn btn-rose">
+            <span>+ Pesanan Tambahan</span>
+          </button>
+
+          <button onclick="goTo('jadwalPesanan.html')" class="btn-notif" title="Notifikasi Pesanan Menunggu DP">
+            <span>🔔</span>
+            <span id="topNotifDot" class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== [C4] RUANG KERJA 6 TAB HALAMAN ==================== -->
+      <main class="workspace">
+        <section id="tab-customers" class="tab-section">
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:18px; font-weight:700;">Riwayat Pemesanan &amp; Kelola Member Salon</h2>
+                <p style="font-size:12px; color:#64748b;">Pantau frekuensi kunjungan bulanan, kelola keanggotaan member, poin, &amp; catatan alergi</p>
+              </div>
+              <div style="display:flex; flex-wrap:nowrap; flex-shrink:0; align-items:center; gap:8px;">
+                <input type="month" id="customerHistoryMonthFilter" onchange="renderCustomers()" class="form-control form-control-sm" style="width:auto;" />
+                <button onclick="document.getElementById('customerHistoryMonthFilter').value=''; renderCustomers();" class="btn btn-ghost btn-sm">Semua Bulan</button>
+                <div class="search-wrapper" style="max-width:210px;">
+                  <span class="search-icon">🔍</span>
+                  <input type="text" id="searchCustomerInput" oninput="renderCustomers()" placeholder="Cari nama / kode / WA..." class="search-input" />
+                </div>
+                <button type="button" onclick="openMemberFormModal()" class="btn btn-rose" style="white-space:nowrap;">
+                  + Tambah Member
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama &amp; Kode Member</th>
+                    <th>WhatsApp &amp; Email</th>
+                    <th>Catatan Sensitivitas / Alergi</th>
+                    <th>Riwayat Pemesanan</th>
+                    <th>Total Belanja</th>
+                    <th style="text-align:right;">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="customersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>&copy; 2026 <strong>Dynamic Beauty Salon</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        <p>Sistem Informasi Manajemen &amp; Reservasi Salon • Versi Admin 1.0</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL POP-UP HALAMAN INI
+       ========================================================================= -->
+
+  <div id="customerDetailModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size:17px; font-weight:700;">Profil, Sensitivitas &amp; Riwayat Pelanggan</h3>
+        <button onclick="closeModal('customerDetailModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <div id="customerModalBody" style="display:flex; flex-direction:column; gap:14px;"></div>
+    </div>
+  </div>
+
+  <div id="memberFormModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3 id="memberFormModalTitle" style="font-size:17px; font-weight:700;">Tambah Member Salon</h3>
+        <button onclick="closeModal('memberFormModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="submitMemberForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="mbrEditId" />
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Nama Lengkap *</label>
+            <input type="text" id="mbrName" required minlength="3" placeholder="Nama lengkap pelanggan" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Kode Member *</label>
+            <input type="text" id="mbrCode" required placeholder="MBR-202606" class="form-control" style="text-transform:uppercase;" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Nomor WhatsApp *</label>
+            <input type="tel" id="mbrPhone" required placeholder="081234567890" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Poin Loyalitas</label>
+            <input type="number" id="mbrPoints" min="0" step="10" value="100" class="form-control" />
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Email Pelanggan</label>
+          <input type="email" id="mbrEmail" placeholder="nama@email.com" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Catatan Sensitivitas / Alergi</label>
+          <textarea id="mbrSensitivity" rows="2" placeholder="Contoh: Kulit kepala sensitif..." class="form-control"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('memberFormModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div style="width:46px; height:46px; border-radius:14px; background:#fff1f2; color:#e15b78; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;">
+        ⚠️
+      </div>
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:700;">Konfirmasi Aksi</h3>
+      <p id="confirmMessage" style="font-size:13px; color:#64748b; margin-top:4px;">Apakah Anda yakin?</p>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')" class="btn btn-ghost">Batal</button>
+        <button id="confirmExecuteBtn" class="btn btn-rose">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAccountModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pengaturan &amp; Profil Akun Admin</h3>
+          <p style="font-size:11px; color:#64748b;">Kelola nama tampilan, email login, dan kata sandi administrator</p>
+        </div>
+        <button type="button" onclick="closeModal('adminAccountModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveAdminAccountSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">Nama Tampilan Admin *</label>
+          <input type="text" id="accAdminDisplayName" required minlength="3" placeholder="Pemilik Salon" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Username / Email Login *</label>
+          <input type="text" id="accAdminEmail" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Kata Sandi Baru (Kosongkan jika tidak diubah)</label>
+          <input type="password" id="accAdminNewPassword" minlength="6" placeholder="Minimal 6 karakter" class="form-control" />
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span style="color:#475569;">Akses cepat pengaturan jam operasional salon:</span>
+          <button type="button" onclick="closeModal('adminAccountModal'); openOperationalHoursModal();" class="btn btn-white btn-xs" style="color:#e15b78;">Atur Jam</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('adminAccountModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="operationalHoursModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Jam Operasional Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur jam buka &amp; tutup untuk pembagian slot jadwal</p>
+        </div>
+        <button type="button" onclick="closeModal('operationalHoursModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveOperationalHours(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jam Buka *</label>
+            <input type="time" id="settingOpenTime" value="09:00" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Jam Tutup *</label>
+            <input type="time" id="settingCloseTime" value="20:00" required class="form-control" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('operationalHoursModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Jam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    function renderCustomers() {
+      const monthFilter = document.getElementById('customerHistoryMonthFilter').value;
+      const query = document.getElementById('searchCustomerInput').value.toLowerCase().trim();
+
+      const filtered = appState.customers.filter(c =>
+        !query || c.name.toLowerCase().includes(query) || (c.memberCode && c.memberCode.toLowerCase().includes(query)) || c.phone.includes(query)
+      );
+
+      const tbody = document.getElementById('customersTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:28px; color:#94a3b8;">Data pelanggan / member tidak ditemukan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        const custBookings = appState.bookings.filter(b =>
+          b.customerName.toLowerCase() === c.name.toLowerCase() && b.status !== 'Ditolak' && (!monthFilter || b.date.startsWith(monthFilter))
+        );
+        const totalSpend = custBookings.reduce((s, b) => s + Number(b.price), 0);
+
+        return `
+          <tr>
+            <td>
+              <strong>${c.name}</strong>
+              <div style="display:flex; gap:6px; margin-top:4px;">
+                <span class="badge badge-slate">${c.memberCode || c.id}</span>
+                <span class="badge badge-rose">👑 ${c.memberPoints} Poin</span>
+              </div>
+            </td>
+            <td style="font-size:12px;">
+              <strong>${c.phone}</strong>
+              <span style="display:block; color:#94a3b8;">${c.email || '-'}</span>
+            </td>
+            <td style="font-size:12px; color:#475569; max-width:240px;">${c.sensitivity || '-'}</td>
+            <td style="font-size:12px;">
+              <strong>${custBookings.length}x Treatment</strong>
+              <span style="display:block; color:#94a3b8;">${monthFilter || 'Semua Bulan'}</span>
+            </td>
+            <td style="font-size:12px; font-weight:700; color:#059669;">${formatRupiah(totalSpend)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button onclick="openMemberFormModal('${c.id}')" class="btn btn-ghost btn-xs">✏️</button>
+              <button onclick="openCustomerDetail('${c.id}')" class="btn btn-soft-rose btn-xs">Riwayat &amp; Catatan</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openMemberFormModal(editId = '') {
+      document.getElementById('mbrEditId').value = editId;
+      document.getElementById('memberFormModalTitle').textContent = editId ? 'Edit Data Member Salon' : 'Tambah Member Salon Baru';
+      if (editId) {
+        const c = appState.customers.find(item => item.id === editId);
+        document.getElementById('mbrName').value = c.name;
+        document.getElementById('mbrCode').value = c.memberCode || c.id;
+        document.getElementById('mbrPhone').value = c.phone;
+        document.getElementById('mbrPoints').value = c.memberPoints || 0;
+        document.getElementById('mbrEmail').value = c.email !== '-' ? c.email : '';
+        document.getElementById('mbrSensitivity').value = c.sensitivity || '';
+      } else {
+        const nextNum = appState.customers.length + 1;
+        document.getElementById('mbrName').value = '';
+        document.getElementById('mbrCode').value = `MBR-2026${String(nextNum).padStart(2, '0')}`;
+        document.getElementById('mbrPhone').value = '';
+        document.getElementById('mbrPoints').value = 100;
+        document.getElementById('mbrEmail').value = '';
+        document.getElementById('mbrSensitivity').value = '';
+      }
+      openModal('memberFormModal');
+    }
+
+    function submitMemberForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('mbrEditId').value;
+      const name = document.getElementById('mbrName').value.trim();
+      const memberCode = document.getElementById('mbrCode').value.trim().toUpperCase();
+      const phone = document.getElementById('mbrPhone').value.trim();
+      const email = document.getElementById('mbrEmail').value.trim() || '-';
+      const memberPoints = Math.max(0, parseInt(document.getElementById('mbrPoints').value || '0', 10));
+      const sensitivity = document.getElementById('mbrSensitivity').value.trim() || 'Belum ada catatan sensitivitas.';
+
+      if (editId) {
+        const idx = appState.customers.findIndex(c => c.id === editId);
+        if (idx !== -1) appState.customers[idx] = { ...appState.customers[idx], name, memberCode, phone, email, memberPoints, sensitivity };
+      } else {
+        appState.customers.unshift({ id: 'CST-' + Date.now().toString().slice(-4), memberCode, name, phone, email, memberPoints, sensitivity });
+      }
+      saveState();
+      closeModal('memberFormModal');
+      showToast('Data member berhasil disimpan!', 'success');
+    }
+
+    function adjustMemberPoints(custId, delta) {
+      const c = appState.customers.find(item => item.id === custId);
+      if (!c) return;
+      c.memberPoints = Math.max(0, (c.memberPoints || 0) + delta);
+      saveState();
+      openCustomerDetail(custId);
+      showToast(`Poin ${c.name} diperbarui menjadi ${c.memberPoints} Poin.`, 'success');
+    }
+
+    function openCustomerDetail(custId) {
+      const c = appState.customers.find(item => item.id === custId);
+      if (!c) return;
+      const history = appState.bookings.filter(b => b.customerName.toLowerCase() === c.name.toLowerCase());
+
+      document.getElementById('customerModalBody').innerHTML = `
+        <div style="padding:14px; border-radius:16px; background:var(--bg-peach); border:1px solid var(--border-peach); display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>${c.name} (${c.memberCode || c.id})</strong>
+            <p style="font-size:12px; color:#64748b;">${c.phone} • ${c.email}</p>
+          </div>
+          <div style="text-align:right;">
+            <span class="badge badge-rose">${c.memberPoints} Poin</span>
+            <div style="margin-top:6px; display:flex; gap:4px; justify-content:flex-end;">
+              <button onclick="adjustMemberPoints('${c.id}', -50)" class="btn btn-white btn-xs">-50</button>
+              <button onclick="adjustMemberPoints('${c.id}', 50)" class="btn btn-rose btn-xs">+50</button>
+            </div>
+          </div>
+        </div>
+
+        <form onsubmit="saveCustomerSensitivity(event, '${c.id}')">
+          <label class="form-label">Catatan Sensitivitas / Alergi:</label>
+          <textarea id="editSensitivityInput" rows="2" class="form-control">${c.sensitivity}</textarea>
+          <div style="margin-top:8px; text-align:right;">
+            <button type="submit" class="btn btn-rose btn-sm">Simpan Catatan</button>
+          </div>
+        </form>
+
+        <div>
+          <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Riwayat Pemesanan (${history.length})</p>
+          <div style="display:flex; flex-direction:column; gap:8px; max-height:200px; overflow-y:auto;">
+            ${history.map(h => `
+              <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                <div>
+                  <strong>${h.serviceName}</strong>
+                  <p style="color:#94a3b8;">${formatDateID(h.date)} • ${h.time} WIB</p>
+                </div>
+                <div style="text-align:right;">
+                  <strong>${formatRupiah(h.price)}</strong>
+                  <div style="margin-top:3px;">${getStatusBadge(h.status)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      openModal('customerDetailModal');
+    }
+
+    function saveCustomerSensitivity(e, custId) {
+      e.preventDefault();
+      const c = appState.customers.find(item => item.id === custId);
+      if (c) {
+        c.sensitivity = document.getElementById('editSensitivityInput').value.trim();
+        saveState();
+        showToast('Catatan sensitivitas diperbarui!', 'success');
+      }
+    }
+
+
+    function pageRender() {
+      renderCustomers();
+    }
+
+  </script>
+</body>
+</html>

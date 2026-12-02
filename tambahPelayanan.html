@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Tambah Pelayanan</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="sidebar-backdrop hidden"></div>
+
+  <div id="adminAppShell" class="app-shell">
+    <!-- ==================== [C2] SIDEBAR NAVIGASI KIRI ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-box">
+          <div class="brand-icon"><!-- Masukkan logo salon Anda di sini --></div>
+          <div>
+            <h1 class="brand-title">DYNAMIC BEAUTY</h1>
+            <p class="brand-subtitle">SALON ADMIN</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="btn-close-mobile" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="sidebar-menu">
+        <div>
+          <p class="menu-group-label">DASHBOARDS</p>
+          <nav class="nav-list">
+            <button onclick="goTo('berandaAdmin.html')" data-nav="dashboard" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📊</span><span>Dashboard</span></span>
+            </button>
+            <button onclick="goTo('PelayananPromo.html')" data-nav="catalog" class="nav-btn nav-active">
+              <span class="nav-btn-left"><span class="nav-icon">💆‍♀️</span><span>Pelayanan &amp; Promo</span></span>
+            </button>
+            <button onclick="goTo('jadwalPesanan.html')" data-nav="booking" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📅</span><span>Jadwal &amp; Pesanan</span></span>
+              <span id="badgePendingBooking" class="nav-badge hidden">0</span>
+            </button>
+            <button onclick="goTo('Keuangan.html')" data-nav="finance" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💰</span><span>Keuangan</span></span>
+            </button>
+            <button onclick="goTo('DataPelanggan.html')" data-nav="customers" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">👥</span><span>Data Pelanggan</span></span>
+            </button>
+            <button onclick="goTo('Ulasan.html')" data-nav="reviews" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">⭐</span><span>Ulasan</span></span>
+              <span id="badgeUnrepliedReview" class="nav-badge nav-badge-amber hidden">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sim-box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div onclick="openAdminAccountModal()" title="Klik untuk membuka Pengaturan Akun" style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer; padding:4px 6px; border-radius:12px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.65)'" onmouseout="this.style.background='transparent'">
+              <div class="admin-avatar" id="sidebarAdminAvatar" style="width:36px; height:36px; flex-shrink:0;">DB</div>
+              <div style="min-width:0;">
+                <p id="sidebarAdminName" class="sim-box-title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemilik Salon</p>
+                <p id="sidebarAdminAccountText" class="sim-box-desc" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">admin@dynamicbeauty.id</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openOperationalHoursModal()" title="Pengaturan Jam Operasional" class="btn btn-white btn-xs" style="width:32px; height:32px; padding:0; flex-shrink:0;">
+              ⚙️
+            </button>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="openConfirmModal('Reset Data Contoh?', 'Semua perubahan transaksi, booking, dan katalog akan dikembalikan ke data awal.', resetSeedData)" class="btn btn-white btn-xs" style="flex:1; color:#64748b;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="openConfirmModal('Keluar dari Dashboard?', 'Anda akan kembali ke halaman Login Admin.', handleAdminLogout)" class="btn btn-soft-rose btn-xs" style="flex:1;">
+              ↪ Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== [C3] KOLOM UTAMA & TOPBAR ATAS ==================== -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="hamburgerMenuBtn" onclick="toggleSidebar()" aria-label="Toggle Menu" class="btn-hamburger">☰</button>
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalQuickSearch" onkeyup="handleGlobalSearch(event)" placeholder="Cari pelanggan, kode booking, atau layanan..." class="search-input" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button onclick="openExtraOrderModal()" class="btn btn-rose">
+            <span>+ Pesanan Tambahan</span>
+          </button>
+
+          <button onclick="goTo('jadwalPesanan.html')" class="btn-notif" title="Notifikasi Pesanan Menunggu DP">
+            <span>🔔</span>
+            <span id="topNotifDot" class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== [C4] RUANG KERJA 6 TAB HALAMAN ==================== -->
+      <main class="workspace"></main>
+
+      <footer class="site-footer">
+        <p>&copy; 2026 <strong>Dynamic Beauty Salon</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        <p>Sistem Informasi Manajemen &amp; Reservasi Salon • Versi Admin 1.0</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL POP-UP HALAMAN INI
+       ========================================================================= -->
+
+  <div id="serviceModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3 id="serviceModalTitle" style="font-size:17px; font-weight:700;">Tambah Menu Pelayanan</h3>
+        <button onclick="cancelForm()" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="submitServiceForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="srvEditId" />
+        <input type="hidden" id="srvImageData" />
+        <div>
+          <label class="form-label">Nama Pelayanan *</label>
+          <input type="text" id="srvName" required placeholder="Contoh: Bleaching Full & Ash Toning" class="form-control" />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Kategori *</label>
+            <select id="srvCategory" class="form-control">
+              <option value="Hair Coloring">Hair Coloring</option>
+              <option value="Smoothing & Keratin">Smoothing &amp; Keratin</option>
+              <option value="Cutting & Styling">Cutting &amp; Styling</option>
+              <option value="Treatment & Massage">Treatment &amp; Massage</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Durasi *</label>
+            <input type="text" id="srvDuration" required placeholder="120 Menit" class="form-control" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Harga (Rp) *</label>
+            <input type="number" id="srvPrice" required min="10000" step="5000" placeholder="250000" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Kondisi Layanan</label>
+            <select id="srvAvailable" class="form-control">
+              <option value="true">Tersedia (Masih Ada)</option>
+              <option value="false">Habis / Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Deskripsi Singkat</label>
+          <textarea id="srvDesc" rows="2" placeholder="Penjabaran detail perawatan..." class="form-control"></textarea>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <label class="form-label" style="margin:0;">Unggah Gambar Pelayanan (Opsional)</label>
+            <button type="button" id="btnRemoveServiceImage" onclick="clearServiceImage()" class="hidden" style="font-size:11px; font-weight:700; color:#e11d48;">Hapus Gambar</button>
+          </div>
+          <input type="file" id="srvImageFile" accept=".jpg,.jpeg,.png,image/jpeg,image/png" onchange="handleServiceImageInput(event)" class="hidden" />
+          <div id="srvDropzone" onclick="document.getElementById('srvImageFile').click()" ondragover="handleServiceDragOver(event)" ondragleave="handleServiceDragLeave(event)" ondrop="handleServiceDrop(event)" class="dropzone">
+            <div id="srvImagePreviewWrapper" class="hidden" style="width:72px; height:72px; border-radius:12px; overflow:hidden; border:1px solid #cbd5e1; flex-shrink:0;">
+              <img id="srvImagePreview" src="" alt="Preview" style="width:100%; height:100%; object-fit:cover;" />
+            </div>
+            <div style="flex:1; text-align:center;">
+              <div style="font-size:20px; margin-bottom:4px;">📷</div>
+              <p style="font-size:12px; font-weight:700;">+ Unggah atau Tarik Gambar Ke Sini</p>
+              <p style="font-size:11px; color:#94a3b8;">(JPG, JPEG, PNG, maks 2MB)</p>
+            </div>
+          </div>
+          <p id="srvImageError" class="hidden" style="font-size:11px; font-weight:600; color:#e11d48; margin-top:4px;"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="cancelForm()" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Layanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="promoModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <h3 id="promoModalTitle" style="font-size:17px; font-weight:700;">Tambah Katalog Promo</h3>
+        <button onclick="cancelForm()" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="submitPromoForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="promoEditId" />
+        <div>
+          <label class="form-label">Judul Promo *</label>
+          <input type="text" id="promoTitle" required placeholder="Contoh: Promo Glowing Akhir Tahun" class="form-control" />
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Kode Promo *</label>
+            <input type="text" id="promoCode" required placeholder="GLOW20" class="form-control" style="text-transform:uppercase;" />
+          </div>
+          <div>
+            <label class="form-label">Potongan / Diskon *</label>
+            <input type="text" id="promoDiscount" required placeholder="Diskon 20%" class="form-control" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Berlaku Hingga *</label>
+            <input type="date" id="promoValidUntil" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Status Promo</label>
+            <select id="promoActive" class="form-control">
+              <option value="true">Aktif Ditampilkan</option>
+              <option value="false">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Syarat &amp; Ketentuan Singkat</label>
+          <textarea id="promoDesc" rows="2" placeholder="Keterangan promo..." class="form-control"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="cancelForm()" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Promo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div style="width:46px; height:46px; border-radius:14px; background:#fff1f2; color:#e15b78; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;">
+        ⚠️
+      </div>
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:700;">Konfirmasi Aksi</h3>
+      <p id="confirmMessage" style="font-size:13px; color:#64748b; margin-top:4px;">Apakah Anda yakin?</p>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')" class="btn btn-ghost">Batal</button>
+        <button id="confirmExecuteBtn" class="btn btn-rose">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAccountModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pengaturan &amp; Profil Akun Admin</h3>
+          <p style="font-size:11px; color:#64748b;">Kelola nama tampilan, email login, dan kata sandi administrator</p>
+        </div>
+        <button type="button" onclick="closeModal('adminAccountModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveAdminAccountSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">Nama Tampilan Admin *</label>
+          <input type="text" id="accAdminDisplayName" required minlength="3" placeholder="Pemilik Salon" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Username / Email Login *</label>
+          <input type="text" id="accAdminEmail" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Kata Sandi Baru (Kosongkan jika tidak diubah)</label>
+          <input type="password" id="accAdminNewPassword" minlength="6" placeholder="Minimal 6 karakter" class="form-control" />
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span style="color:#475569;">Akses cepat pengaturan jam operasional salon:</span>
+          <button type="button" onclick="closeModal('adminAccountModal'); openOperationalHoursModal();" class="btn btn-white btn-xs" style="color:#e15b78;">Atur Jam</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('adminAccountModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="operationalHoursModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Jam Operasional Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur jam buka &amp; tutup untuk pembagian slot jadwal</p>
+        </div>
+        <button type="button" onclick="closeModal('operationalHoursModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveOperationalHours(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jam Buka *</label>
+            <input type="time" id="settingOpenTime" value="09:00" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Jam Tutup *</label>
+            <input type="time" id="settingCloseTime" value="20:00" required class="form-control" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('operationalHoursModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Jam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    let isPromoMode = false;
+
+    function setServiceImagePreview(dataUrl) {
+      const hiddenInput = document.getElementById('srvImageData');
+      const wrapper = document.getElementById('srvImagePreviewWrapper');
+      const img = document.getElementById('srvImagePreview');
+      const removeBtn = document.getElementById('btnRemoveServiceImage');
+
+      hiddenInput.value = dataUrl || '';
+      if (dataUrl) {
+        img.src = dataUrl;
+        wrapper.classList.remove('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        img.src = '';
+        wrapper.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+      }
+    }
+
+    function clearServiceImage() {
+      document.getElementById('srvImageFile').value = '';
+      document.getElementById('srvImageError').classList.add('hidden');
+      setServiceImagePreview('');
+    }
+
+    function processServiceImageFile(file) {
+      const errEl = document.getElementById('srvImageError');
+      errEl.classList.add('hidden');
+      if (!file) return;
+
+      if (!/\.(jpe?g|png)$/i.test(file.name)) {
+        errEl.textContent = 'Format file wajib .jpg, .jpeg, atau .png.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        errEl.textContent = 'Ukuran gambar melebihi batas maksimal 2 MB.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => setServiceImagePreview(ev.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function handleServiceImageInput(e) { processServiceImageFile(e.target.files?.[0]); }
+    function handleServiceDragOver(e) { e.preventDefault(); document.getElementById('srvDropzone').classList.add('dragover'); }
+    function handleServiceDragLeave(e) { e.preventDefault(); document.getElementById('srvDropzone').classList.remove('dragover'); }
+    function handleServiceDrop(e) { e.preventDefault(); document.getElementById('srvDropzone').classList.remove('dragover'); processServiceImageFile(e.dataTransfer?.files?.[0]); }
+
+    function openServiceModal(editId = '') {
+      document.getElementById('srvEditId').value = editId;
+      document.getElementById('srvImageFile').value = '';
+      document.getElementById('srvImageError').classList.add('hidden');
+      document.getElementById('serviceModalTitle').textContent = editId ? 'Edit Menu Pelayanan' : 'Tambah Menu Pelayanan';
+      if (editId) {
+        const s = appState.services.find(item => item.id === editId);
+        document.getElementById('srvName').value = s.name;
+        document.getElementById('srvCategory').value = s.category;
+        document.getElementById('srvDuration').value = s.duration;
+        document.getElementById('srvPrice').value = s.price;
+        document.getElementById('srvAvailable').value = String(s.available);
+        document.getElementById('srvDesc').value = s.desc || '';
+        setServiceImagePreview(s.image || '');
+      } else {
+        document.getElementById('srvName').value = '';
+        document.getElementById('srvDuration').value = '90 Menit';
+        document.getElementById('srvPrice').value = '';
+        document.getElementById('srvAvailable').value = 'true';
+        document.getElementById('srvDesc').value = '';
+        setServiceImagePreview('');
+      }
+      openModal('serviceModal');
+    }
+
+    function submitServiceForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('srvEditId').value;
+      const payload = {
+        name: document.getElementById('srvName').value.trim(),
+        category: document.getElementById('srvCategory').value,
+        duration: document.getElementById('srvDuration').value.trim(),
+        price: Number(document.getElementById('srvPrice').value),
+        available: document.getElementById('srvAvailable').value === 'true',
+        desc: document.getElementById('srvDesc').value.trim(),
+        image: document.getElementById('srvImageData').value || ''
+      };
+
+      if (editId) {
+        const idx = appState.services.findIndex(s => s.id === editId);
+        appState.services[idx] = { ...appState.services[idx], ...payload };
+      } else {
+        appState.services.unshift({ id: 'SRV-' + Date.now().toString().slice(-4), icon: '💆‍♀️', ...payload });
+      }
+      if (saveState()) {
+        setFlash(editId ? 'Menu pelayanan diperbarui!' : 'Pelayanan baru ditambahkan!', 'success');
+        goToAfterSave('PelayananPromo.html');
+      }
+    }
+
+    function openPromoModal(editId = '') {
+      document.getElementById('promoEditId').value = editId;
+      document.getElementById('promoModalTitle').textContent = editId ? 'Edit Katalog Promo' : 'Tambah Katalog Promo';
+      if (editId) {
+        const p = appState.promos.find(item => item.id === editId);
+        document.getElementById('promoTitle').value = p.title;
+        document.getElementById('promoCode').value = p.code;
+        document.getElementById('promoDiscount').value = p.discount;
+        document.getElementById('promoValidUntil').value = p.validUntil;
+        document.getElementById('promoActive').value = String(p.active);
+        document.getElementById('promoDesc').value = p.desc || '';
+      } else {
+        document.getElementById('promoTitle').value = '';
+        document.getElementById('promoCode').value = '';
+        document.getElementById('promoDiscount').value = '';
+        document.getElementById('promoValidUntil').value = '2026-12-31';
+        document.getElementById('promoActive').value = 'true';
+        document.getElementById('promoDesc').value = '';
+      }
+      openModal('promoModal');
+    }
+
+    function submitPromoForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('promoEditId').value;
+      const payload = {
+        title: document.getElementById('promoTitle').value.trim(),
+        code: document.getElementById('promoCode').value.trim().toUpperCase(),
+        discount: document.getElementById('promoDiscount').value.trim(),
+        validUntil: document.getElementById('promoValidUntil').value,
+        active: document.getElementById('promoActive').value === 'true',
+        desc: document.getElementById('promoDesc').value.trim()
+      };
+      if (editId) {
+        const idx = appState.promos.findIndex(p => p.id === editId);
+        appState.promos[idx] = { ...appState.promos[idx], ...payload };
+      } else {
+        appState.promos.unshift({ id: 'PRM-' + Date.now().toString().slice(-4), ...payload });
+      }
+      saveState();
+      setFlash('Katalog promo berhasil disimpan!', 'success');
+      goToAfterSave('PelayananPromo.html?view=promos');
+    }
+
+
+    /* Batal / tutup = kembali ke halaman Pelayanan & Promo */
+    function cancelForm() {
+      goTo(isPromoMode ? 'PelayananPromo.html?view=promos' : 'PelayananPromo.html');
+    }
+
+    function pageInit() {
+      const params = new URLSearchParams(window.location.search);
+      const type = params.get('type');
+      const editId = params.get('id') || '';
+      isPromoMode = type === 'promo';
+
+      if (isPromoMode) {
+        if (editId && !appState.promos.find(p => p.id === editId)) { cancelForm(); return; }
+        openPromoModal(editId);
+      } else {
+        if (editId && !appState.services.find(s => s.id === editId)) { cancelForm(); return; }
+        openServiceModal(editId);
+      }
+    }
+
+  </script>
+</body>
+</html>

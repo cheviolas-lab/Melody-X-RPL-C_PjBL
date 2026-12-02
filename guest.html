@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic Salon</title>
+  <link rel="stylesheet" href="guest.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar" id="navbar">
+    <h1 class="logo">Dynamic.Salon</h1>
+    <nav class="menu">
+      <a href="#beranda">Beranda</a>
+      <a href="#layanan">Layanan</a>
+      <a href="#membership">Keanggotaan</a>
+      <a href="#testimoni">Testimoni</a>
+    </nav>
+    <button class="btn-kecil" onclick="bukaApp()">Unduh aplikasi</button>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="beranda">
+    <div class="hero-kiri">
+      <div class="logo-box">
+        <!-- GANTI "logo.png" dengan nama file gambar kamu (taruh di folder gambar) -->
+        <img src="logo salon.png" alt="Logo Dynamic Salon">
+      </div>
+      <button class="btn-pink" onclick="bukaApp()">UNDUH APLIKASI</button>
+      <small>*Tersedia di Android dan iOS</small>
+    </div>
+
+    <div class="hero-kanan">
+      <h2>Pancarkan<br>Kecantikanmu dengan<br><span>Dynamic Salon</span></h2>
+      <div class="statistik">
+        <div class="stat-box"><b class="angka" data-target="100">0</b><span>+</span><p>pelanggan puas</p></div>
+        <div class="stat-box"><b class="angka" data-target="4.8">0</b><p>rating salon</p></div>
+        <div class="stat-box"><b class="angka" data-target="100">0</b><span>%</span><p>pelayanan cepat</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAYANAN -->
+  <section class="layanan" id="layanan">
+    <small class="label">LAYANAN POPULER KAMI</small>
+    <h2>Perawatan Rambut &amp; Relaksasi Unggulan</h2>
+    <p class="deskripsi">Pilih sesuai kebutuhan rambut kamu. Semua layanan dikerjakan oleh tim profesional.</p>
+
+    <div class="grid-layanan" id="daftarLayanan">
+      <!-- diisi oleh script.js -->
+    </div>
+  </section>
+
+  <!-- MEMBERSHIP -->
+  <section class="membership" id="membership">
+    <div class="membership-atas">
+      <div>
+        <small class="label">PROGRAM KEANGGOTAAN ISTIMEWA</small>
+        <h2>Gabung Keanggotaan Dynamic Beauty</h2>
+        <p class="deskripsi">Nikmati banyak keuntungan: poin reward, cashback sampai 3,5x, dan perawatan gratis di setiap kunjungan.</p>
+      </div>
+    </div>
+
+    <div class="daftar-tier" id="daftarTier">
+      <!-- diisi oleh script.js -->
+    </div>
+  </section>
+
+  <!-- TESTIMONI -->
+  <section class="testimoni" id="testimoni">
+    <small class="label">KATA PELANGGAN KAMI</small>
+    <h2>Komentar dari Pelanggan Dynamic Salon</h2>
+    <p class="deskripsi">Cerita nyata dari pelanggan yang sudah merasakan layanan kami.</p>
+
+    <div class="grid-komentar" id="daftarKomentar">
+      <!-- diisi oleh script.js -->
+    </div>
+  </section>
+
+  <!-- PROMO -->
+  <section class="promo" id="promo">
+    <div>
+      <small class="label">PROMO ANGGOTA</small>
+      <h3>Dapatkan 100 Poin Pertama anda</h3>
+      <p>Pendaftaran instan di aplikasi. Tukarkan poin pertama kamu dengan perawatan gratis.</p>
+    </div>
+    <button class="btn-coklat" onclick="bukaApp()">Unduh Aplikasi &amp; Jadi Anggota</button>
+  </section>
+
+  <footer>© 2026 Dynamic Beauty Salon. Seluruh Hak Cipta Dilindungi Undang-Undang.</footer>
+
+  <script src="guest.js"></script>
+</body>
+</html>

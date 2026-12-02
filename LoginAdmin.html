@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Login Admin</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <div id="loadingScreen" class="loading-screen hidden">
+    <div class="loading-box">
+      <div class="login-logo-wrap"><!-- Masukkan logo salon Anda di sini --></div>
+      <h2 style="font-size:18px; font-weight:800; color:#2d2427;">DYNAMIC BEAUTY SALON</h2>
+      <p id="loadingScreenText" style="font-size:13px; color:#64748b; margin-top:4px;">Memuat sesi Admin Dashboard...</p>
+      <div class="spinner-ring"></div>
+      <p style="font-size:11px; color:#94a3b8; margin-top:16px;">&copy; 2026 Dynamic Beauty Salon. All Rights Reserved.</p>
+    </div>
+  </div>
+
+  <div id="loginScreen" class="auth-screen">
+    <div class="login-card">
+      <div style="text-align:center; margin-bottom:22px;">
+        <div class="login-logo-wrap"><!-- Masukkan logo salon Anda di sini --></div>
+        <span class="hero-pill">🛡️ PORTAL ADMINISTRATOR</span>
+        <h2 style="font-size:22px; font-weight:800; color:#2d2427; margin-top:10px;">Login Admin Salon</h2>
+        <p style="font-size:12px; color:#64748b; margin-top:4px;">Masuk untuk mengelola jadwal, pesanan DP, katalog, &amp; keuangan</p>
+      </div>
+
+      <div id="loginErrorAlert" class="hidden" style="padding:10px 12px; border-radius:12px; background:#fff1f2; border:1px solid #fecdd3; color:#be123c; font-size:12px; margin-bottom:14px;"></div>
+
+      <form onsubmit="handleAdminLogin(event)" style="display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <label for="loginUsername" class="form-label">Username / Email Admin *</label>
+          <input type="text" id="loginUsername" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label for="loginPassword" class="form-label">Kata Sandi *</label>
+          <div class="password-wrap">
+            <input type="password" id="loginPassword" required placeholder="Masukkan kata sandi" class="form-control" style="padding-right:42px;" />
+            <button type="button" onclick="toggleLoginPassword()" class="btn-toggle-pass" aria-label="Lihat Kata Sandi">
+              <span id="loginPassIcon">👁️</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#64748b;">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="loginRememberMe" checked />
+            <span>Ingat sesi login saya</span>
+          </label>
+          <button type="button" onclick="fillDemoAdminCredentials()" style="color:#e15b78; font-weight:700;">Isi Akun Demo</button>
+        </div>
+
+        <button type="submit" onclick="window.location.href='berandaAdmin.html'" class="btn btn-rose" style="width:100%; padding:11px 16px; font-size:14px;">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div style="margin-top:18px; padding-top:14px; border-top:1px solid #f1f5f9; text-align:center; font-size:11px; color:#94a3b8;">
+        <p>Email / Username: <strong>Bebas (email apa pun)</strong> • Password: <strong>salon2026</strong></p>
+        <p style="margin-top:6px;">&copy; 2026 Dynamic Beauty Salon. All Rights Reserved.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    
+    function toggleLoginPassword() {
+      const input = document.getElementById('loginPassword');
+      const icon = document.getElementById('loginPassIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = '🙈';
+      } else {
+        input.type = 'password';
+        icon.textContent = '👁️';
+      }
+    }
+
+    function fillDemoAdminCredentials() {
+      const acc = getAdminAccountData();
+      document.getElementById('loginUsername').value = acc.email;
+      document.getElementById('loginPassword').value = acc.password;
+      document.getElementById('loginErrorAlert').classList.add('hidden');
+    }
+
+
+    function showLoadingThenEnterApp(message = 'Memuat sesi Admin Dashboard...') {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('loadingScreenText').textContent = message;
+      document.getElementById('loadingScreen').classList.remove('hidden');
+      setTimeout(() => { goTo('berandaAdmin.html'); }, 650);
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('loginUsername').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPassword').value.trim();
+      const remember = document.getElementById('loginRememberMe').checked;
+      const errEl = document.getElementById('loginErrorAlert');
+      const acc = getAdminAccountData();
+
+      if (!user) {
+        errEl.textContent = 'Username atau email tidak boleh kosong.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (pass !== acc.password) {
+        errEl.textContent = `Kata sandi salah. Masukkan password: ${acc.password}`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Sinkronkan email/username yang dimasukkan agar tampil di profil sidebar
+      if (user !== acc.email.toLowerCase()) {
+        localStorage.setItem(ADMIN_ACCOUNT_KEY, JSON.stringify({ ...acc, email: user }));
+      }
+
+      errEl.classList.add('hidden');
+      const sessionPayload = JSON.stringify({ loggedIn: true, user, loginAt: new Date().toISOString() });
+      if (remember) {
+        localStorage.setItem(AUTH_SESSION_KEY, sessionPayload);
+      } else {
+        sessionStorage.setItem(AUTH_SESSION_KEY, sessionPayload);
+      }
+
+      showLoadingThenEnterApp('Login berhasil! Menyiapkan Dashboard Admin...');
+    }
+
+
+    function checkAdminAuthOnBoot() {
+      const savedSession = localStorage.getItem(AUTH_SESSION_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
+      if (savedSession) {
+        showLoadingThenEnterApp('Sesi admin ditemukan, memuat dashboard...');
+      } else {
+        document.getElementById('loadingScreen').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      }
+    }
+
+    function pageInit() {
+      checkAdminAuthOnBoot();
+    }
+
+    
+  </script>
+</body>
+</html>

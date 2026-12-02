@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Dashboard Admin</title>
+
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="sidebar-backdrop hidden"></div>
+
+  <div id="adminAppShell" class="app-shell">
+    <!-- ==================== [C2] SIDEBAR NAVIGASI KIRI ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-box">
+          <div class="brand-icon"><!-- Masukkan logo salon Anda di sini --></div>
+          <div>
+            <h1 class="brand-title">DYNAMIC BEAUTY</h1>
+            <p class="brand-subtitle">SALON ADMIN</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="btn-close-mobile" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="sidebar-menu">
+        <div>
+          <p class="menu-group-label">Menu</p>
+          <nav class="nav-list">
+            <button onclick="window.location.href='berandaAdmin.html'" data-nav="dashboard" class="nav-btn nav-active">
+              <span class="nav-btn-left"><span class="nav-icon">📊</span><span>Dashboard</span></span>
+            </button>
+            <button onclick="window.location.href='PelayananPromo.html'" data-nav="catalog" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💆‍♀️</span><span>Pelayanan &amp; Promo</span></span>
+            </button>
+            <button onclick="window.location.href='jadwalPesanan.html'" data-nav="booking" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📅</span><span>Jadwal &amp; Pesanan</span></span>
+              <span id="badgePendingBooking" class="nav-badge hidden">0</span>
+            </button>
+            <button onclick="window.location.href='Keuangan.html'" data-nav="finance" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💰</span><span>Keuangan</span></span>
+            </button>
+            <button onclick="window.location.href='DataPelanggan.html'" data-nav="customers" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">👥</span><span>Data Pelanggan</span></span>
+            </button>
+            <button onclick="window.location.href='Ulasan.html'" data-nav="reviews" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">⭐</span><span>Ulasan</span></span>
+              <span id="badgeUnrepliedReview" class="nav-badge nav-badge-amber hidden">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sim-box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div onclick="openAdminAccountModal()" title="Klik untuk membuka Pengaturan Akun" style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer; padding:4px 6px; border-radius:12px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.65)'" onmouseout="this.style.background='transparent'">
+              <div class="admin-avatar" id="sidebarAdminAvatar" style="width:36px; height:36px; flex-shrink:0;">DB</div>
+              <div style="min-width:0;">
+                <p id="sidebarAdminName" class="sim-box-title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemilik Salon</p>
+                <p id="sidebarAdminAccountText" class="sim-box-desc" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">admin@dynamicbeauty.id</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openOperationalHoursModal()" title="Pengaturan Jam Operasional" class="btn btn-white btn-xs" style="width:32px; height:32px; padding:0; flex-shrink:0;">
+              ⚙️
+            </button>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="openConfirmModal('Reset Data Contoh?', 'Semua perubahan transaksi, booking, dan katalog akan dikembalikan ke data awal.', resetSeedData)" class="btn btn-white btn-xs" style="flex:1; color:#64748b;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="openConfirmModal('Keluar dari Dashboard?', 'Anda akan kembali ke halaman Login Admin.', handleAdminLogout)" class="btn btn-soft-rose btn-xs" style="flex:1;">
+              ↪ Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== [C3] KOLOM UTAMA & TOPBAR ATAS ==================== -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="hamburgerMenuBtn" onclick="toggleSidebar()" aria-label="Toggle Menu" class="btn-hamburger">☰</button>
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalQuickSearch" onkeyup="handleGlobalSearch(event)" placeholder="Cari pelanggan, kode booking, atau layanan..." class="search-input" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button onclick="openExtraOrderModal()" class="btn btn-rose">
+            <span>+ Pesanan Tambahan</span>
+          </button>
+
+          <button onclick="goTo('jadwalPesanan.html')" class="btn-notif" title="Notifikasi Pesanan Menunggu DP">
+            <span>🔔</span>
+            <span id="topNotifDot" class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== [C4] RUANG KERJA 6 TAB HALAMAN ==================== -->
+      <main class="workspace">
+        <section id="tab-dashboard" class="tab-section">
+          <div class="hero-banner">
+            <div>
+              <span class="hero-pill">
+                ✨ DYNAMIC BEAUTY SALON • <span>22 November 2026</span>
+              </span>
+              <h2 id="dynamicGreetingText" class="hero-title">Selamat Pagi, Admin!</h2>
+              <p class="hero-subtitle">Pantau keadaan salon hari ini dalam satu kendali</p>
+            </div>
+
+            <div class="op-status-card">
+              <div>
+                <p style="font-size:11px; font-weight:600; color:#94a3b8; text-transform:uppercase;">Status Operasional</p>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                  <span id="opStatusDot" class="status-dot open"></span>
+                  <span id="opStatusLabel" style="font-size:18px; font-weight:800;">Buka</span>
+                </div>
+                <p id="opHoursDisplay" style="font-size:12px; font-weight:600; color:#64748b; margin-top:2px;">09:00 - 20:00 WIB</p>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <button onclick="toggleOperationalStatus()" id="btnToggleOp" class="btn btn-soft-emerald btn-xs">Tutup Salon</button>
+                <button onclick="openOperationalHoursModal()" class="btn btn-ghost btn-xs">🕒 Atur Jam</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Kartu Ringkasan Statistik -->
+          <div class="stats-grid">
+            <div class="stat-card stat-purple">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-icon" style="background:#7c5dfa;">🛍️</span>
+                <span style="font-size:11px; font-weight:700; color:#6246ea;">Bulan Ini</span>
+              </div>
+              <div style="margin:12px 0;">
+                <p style="font-size:12px; font-weight:600; color:#64748b;">Total Pesanan</p>
+                <h3 id="statTotalOrders" style="font-size:20px; font-weight:800; margin-top:2px;">0 Pesanan</h3>
+              </div>
+              <button onclick="goTo('jadwalPesanan.html')" class="btn btn-white btn-xs" style="width:100%; color:#6246ea;">Lihat Detail</button>
+            </div>
+
+            <div class="stat-card stat-amber">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-icon" style="background:#f59e0b;">⏳</span>
+                <span style="font-size:11px; font-weight:700; color:#b45309;">Perlu Cek</span>
+              </div>
+              <div style="margin:12px 0;">
+                <p style="font-size:12px; font-weight:600; color:#64748b;">Menunggu DP</p>
+                <h3 id="statPendingDP" style="font-size:20px; font-weight:800; margin-top:2px;">0 Booking</h3>
+              </div>
+              <button onclick="goTo('jadwalPesanan.html?status=Menunggu%20DP')" class="btn btn-white btn-xs" style="width:100%; color:#b45309;">Verifikasi DP</button>
+            </div>
+
+            <div class="stat-card stat-teal">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-icon" style="background:#14b8a6;">📈</span>
+                <span style="font-size:11px; font-weight:700; color:#0f766e;">Kotor</span>
+              </div>
+              <div style="margin:12px 0;">
+                <p style="font-size:12px; font-weight:600; color:#64748b;">Pemasukan Kotor</p>
+                <h3 id="statGrossIncome" style="font-size:19px; font-weight:800; margin-top:2px;">Rp 0</h3>
+              </div>
+              <button onclick="goTo('Keuangan.html')" class="btn btn-white btn-xs" style="width:100%; color:#0f766e;">Rincian Masuk</button>
+            </div>
+
+            <div class="stat-card stat-rose">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-icon" style="background:#f43f5e;">🧾</span>
+                <span style="font-size:11px; font-weight:700; color:#be123c;">Biaya</span>
+              </div>
+              <div style="margin:12px 0;">
+                <p style="font-size:12px; font-weight:600; color:#64748b;">Pengeluaran</p>
+                <h3 id="statTotalExpense" style="font-size:19px; font-weight:800; margin-top:2px;">Rp 0</h3>
+              </div>
+              <button onclick="goTo('Keuangan.html')" class="btn btn-white btn-xs" style="width:100%; color:#be123c;">Rincian Keluar</button>
+            </div>
+
+            <div class="stat-card stat-green">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="stat-icon" style="background:#10b981;">💰</span>
+                <span style="font-size:11px; font-weight:700; color:#047857;">Profit</span>
+              </div>
+              <div style="margin:12px 0;">
+                <p style="font-size:12px; font-weight:600; color:#64748b;">Keuntungan Bersih</p>
+                <h3 id="statNetProfit" style="font-size:19px; font-weight:800; margin-top:2px;">Rp 0</h3>
+              </div>
+              <button onclick="goTo('Keuangan.html')" class="btn btn-white btn-xs" style="width:100%; color:#047857;">Laporan Laba</button>
+            </div>
+          </div>
+
+          <!-- Area Grafik Analitik -->
+          <div class="grid-analytics">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                  <h3 style="font-size:16px; font-weight:700;">Pendapatan &amp; Keuntungan Bersih</h3>
+                  <p style="font-size:12px; color:#64748b;">Perbandingan keuntungan kotor dan laba bersih bulanan</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; font-size:11px; font-weight:600;">
+                  <span><span style="display:inline-block; width:9px; height:9px; border-radius:3px; background:#f48fa5;"></span> Kotor</span>
+                  <span><span style="display:inline-block; width:9px; height:9px; border-radius:3px; background:#e15b78;"></span> Bersih</span>
+                  <span class="badge badge-rose">2026</span>
+                </div>
+              </div>
+              <div class="chart-box"><canvas id="profitChart"></canvas></div>
+              <div class="grid-3col" style="padding-top:16px; margin-top:16px; border-top:1px solid #f1f5f9;">
+                <div>
+                  <p style="font-size:11px; color:#94a3b8;">Total Kotor</p>
+                  <p id="chartSummaryGross" style="font-size:14px; font-weight:700;">Rp 0</p>
+                </div>
+                <div>
+                  <p style="font-size:11px; color:#94a3b8;">Pengeluaran</p>
+                  <p id="chartSummaryExpense" style="font-size:14px; font-weight:700;">Rp 0</p>
+                </div>
+                <div>
+                  <p style="font-size:11px; color:#94a3b8;">Laba Bersih</p>
+                  <p id="chartSummaryNet" style="font-size:14px; font-weight:700; color:#059669;">Rp 0</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div>
+                  <h3 style="font-size:16px; font-weight:700;">Grafik Pelanggan Tiap Bulan</h3>
+                  <p style="font-size:12px; color:#64748b;">Pertumbuhan kunjungan 6 bulan terakhir</p>
+                </div>
+                <span class="badge badge-emerald">+16%</span>
+              </div>
+              <div class="chart-box" style="height:200px;"><canvas id="customerChart"></canvas></div>
+              <div style="margin-top:16px; padding-top:14px; border-top:1px solid #f1f5f9; display:flex; flex-direction:column; gap:8px; font-size:12px;">
+                <div style="display:flex; justify-content:space-between;">
+                  <span style="color:#64748b;">Total Pelanggan Terdaftar</span>
+                  <strong id="custSummaryTotal">0 Pelanggan</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                  <span style="color:#64748b;">Pelanggan Bulan Ini</span>
+                  <strong id="custSummaryMonth" style="color:#e15b78;">0 Pelanggan</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                  <span style="color:#64748b;">Rata-rata Rating</span>
+                  <strong id="custSummaryRating" style="color:#f59e0b;">4.8 ★</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Performa & Ulasan Terbaru -->
+          <div class="grid-2col">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <div>
+                  <h3 style="font-size:16px; font-weight:700;">Performa Salon</h3>
+                  <p style="font-size:12px; color:#64748b;">Ringkasan status pemesanan pelanggan</p>
+                </div>
+                <button onclick="goTo('jadwalPesanan.html')" style="font-size:12px; font-weight:700; color:#e15b78;">Kelola Pesanan</button>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <span class="stat-icon" style="background:#fef3c7; color:#d97706;">⏰</span>
+                  <div>
+                    <p id="perfPendingCount" style="font-size:14px; font-weight:700;">0 Pesanan Baru</p>
+                    <p style="font-size:12px; color:#94a3b8;">Menunggu verifikasi DP</p>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <span class="stat-icon" style="background:#f3e8ff; color:#7e22ce;">✨</span>
+                  <div>
+                    <p id="perfProcessCount" style="font-size:14px; font-weight:700;">0 Terjadwal / Proses</p>
+                    <p style="font-size:12px; color:#94a3b8;">Siap atau sedang dikerjakan</p>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <span class="stat-icon" style="background:#d1fae5; color:#047857;">✅</span>
+                  <div>
+                    <p id="perfDoneCount" style="font-size:14px; font-weight:700;">0 Perawatan Selesai</p>
+                    <p style="font-size:12px; color:#94a3b8;">Tercatat di riwayat &amp; laporan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                <div>
+                  <h3 style="font-size:16px; font-weight:700;">Ulasan Pelanggan</h3>
+                  <p style="font-size:12px; color:#64748b;">Feedback terbaru setelah perawatan</p>
+                </div>
+                <button onclick="goTo('Ulasan.html')" style="font-size:12px; font-weight:700; color:#e15b78;">Lihat &amp; Balas Semua</button>
+              </div>
+              <div id="dashboardRecentReviews" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>&copy; 2026 <strong>Dynamic Beauty Salon</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        <p>Sistem Informasi Manajemen &amp; Reservasi Salon • Versi Admin 1.0</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL POP-UP HALAMAN INI
+       ========================================================================= -->
+
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div style="width:46px; height:46px; border-radius:14px; background:#fff1f2; color:#e15b78; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;">
+        ⚠️
+      </div>
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:700;">Konfirmasi Aksi</h3>
+      <p id="confirmMessage" style="font-size:13px; color:#64748b; margin-top:4px;">Apakah Anda yakin?</p>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')" class="btn btn-ghost">Batal</button>
+        <button id="confirmExecuteBtn" class="btn btn-rose">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAccountModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pengaturan &amp; Profil Akun Admin</h3>
+          <p style="font-size:11px; color:#64748b;">Kelola nama tampilan, email login, dan kata sandi administrator</p>
+        </div>
+        <button type="button" onclick="closeModal('adminAccountModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveAdminAccountSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">Nama Tampilan Admin *</label>
+          <input type="text" id="accAdminDisplayName" required minlength="3" placeholder="Pemilik Salon" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Username / Email Login *</label>
+          <input type="text" id="accAdminEmail" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Kata Sandi Baru (Kosongkan jika tidak diubah)</label>
+          <input type="password" id="accAdminNewPassword" minlength="6" placeholder="Minimal 6 karakter" class="form-control" />
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span style="color:#475569;">Akses cepat pengaturan jam operasional salon:</span>
+          <button type="button" onclick="closeModal('adminAccountModal'); openOperationalHoursModal();" class="btn btn-white btn-xs" style="color:#e15b78;">Atur Jam</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('adminAccountModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="operationalHoursModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Jam Operasional Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur jam buka &amp; tutup untuk pembagian slot jadwal</p>
+        </div>
+        <button type="button" onclick="closeModal('operationalHoursModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveOperationalHours(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jam Buka *</label>
+            <input type="time" id="settingOpenTime" value="09:00" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Jam Tutup *</label>
+            <input type="time" id="settingCloseTime" value="20:00" required class="form-control" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('operationalHoursModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Jam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script src="berandaAdmin.js">
+    
+  </script>
+</body>
+</html>

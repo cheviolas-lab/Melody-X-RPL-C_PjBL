@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Tambah Pesanan</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="sidebar-backdrop hidden"></div>
+
+  <div id="adminAppShell" class="app-shell">
+    <!-- ==================== [C2] SIDEBAR NAVIGASI KIRI ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-box">
+          <div class="brand-icon"><!-- Masukkan logo salon Anda di sini --></div>
+          <div>
+            <h1 class="brand-title">DYNAMIC BEAUTY</h1>
+            <p class="brand-subtitle">SALON ADMIN</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="btn-close-mobile" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="sidebar-menu">
+        <div>
+          <p class="menu-group-label">DASHBOARDS</p>
+          <nav class="nav-list">
+            <button onclick="goTo('berandaAdmin.html')" data-nav="dashboard" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📊</span><span>Dashboard</span></span>
+            </button>
+            <button onclick="goTo('PelayananPromo.html')" data-nav="catalog" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💆‍♀️</span><span>Pelayanan &amp; Promo</span></span>
+            </button>
+            <button onclick="goTo('jadwalPesanan.html')" data-nav="booking" class="nav-btn nav-active">
+              <span class="nav-btn-left"><span class="nav-icon">📅</span><span>Jadwal &amp; Pesanan</span></span>
+              <span id="badgePendingBooking" class="nav-badge hidden">0</span>
+            </button>
+            <button onclick="goTo('Keuangan.html')" data-nav="finance" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💰</span><span>Keuangan</span></span>
+            </button>
+            <button onclick="goTo('DataPelanggan.html')" data-nav="customers" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">👥</span><span>Data Pelanggan</span></span>
+            </button>
+            <button onclick="goTo('Ulasan.html')" data-nav="reviews" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">⭐</span><span>Ulasan</span></span>
+              <span id="badgeUnrepliedReview" class="nav-badge nav-badge-amber hidden">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sim-box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div onclick="openAdminAccountModal()" title="Klik untuk membuka Pengaturan Akun" style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer; padding:4px 6px; border-radius:12px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.65)'" onmouseout="this.style.background='transparent'">
+              <div class="admin-avatar" id="sidebarAdminAvatar" style="width:36px; height:36px; flex-shrink:0;">DB</div>
+              <div style="min-width:0;">
+                <p id="sidebarAdminName" class="sim-box-title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemilik Salon</p>
+                <p id="sidebarAdminAccountText" class="sim-box-desc" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">admin@dynamicbeauty.id</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openOperationalHoursModal()" title="Pengaturan Jam Operasional" class="btn btn-white btn-xs" style="width:32px; height:32px; padding:0; flex-shrink:0;">
+              ⚙️
+            </button>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="openConfirmModal('Reset Data Contoh?', 'Semua perubahan transaksi, booking, dan katalog akan dikembalikan ke data awal.', resetSeedData)" class="btn btn-white btn-xs" style="flex:1; color:#64748b;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="openConfirmModal('Keluar dari Dashboard?', 'Anda akan kembali ke halaman Login Admin.', handleAdminLogout)" class="btn btn-soft-rose btn-xs" style="flex:1;">
+              ↪ Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== [C3] KOLOM UTAMA & TOPBAR ATAS ==================== -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="hamburgerMenuBtn" onclick="toggleSidebar()" aria-label="Toggle Menu" class="btn-hamburger">☰</button>
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalQuickSearch" onkeyup="handleGlobalSearch(event)" placeholder="Cari pelanggan, kode booking, atau layanan..." class="search-input" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button onclick="openExtraOrderModal()" class="btn btn-rose">
+            <span>+ Pesanan Tambahan</span>
+          </button>
+
+          <button onclick="goTo('jadwalPesanan.html')" class="btn-notif" title="Notifikasi Pesanan Menunggu DP">
+            <span>🔔</span>
+            <span id="topNotifDot" class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== [C4] RUANG KERJA 6 TAB HALAMAN ==================== -->
+      <main class="workspace"></main>
+
+      <footer class="site-footer">
+        <p>&copy; 2026 <strong>Dynamic Beauty Salon</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        <p>Sistem Informasi Manajemen &amp; Reservasi Salon • Versi Admin 1.0</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL POP-UP HALAMAN INI
+       ========================================================================= -->
+
+  <div id="extraOrderModal" class="modal-overlay active">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size:17px; font-weight:700;">Buat Pesanan / Pesanan Tambahan</h3>
+        <button onclick="closeExtraOrderModal()" style="color:#94a3b8; font-size:16px;">✕</button>
+      </div>
+      <form id="extraOrderForm" onsubmit="submitExtraOrder(event)" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jenis Pesanan</label>
+            <select id="eoType" class="form-control">
+              <option value="Pesanan Tambahan">Pesanan Tambahan (Add-on)</option>
+              <option value="Booking Manual">Booking Manual / Walk-in</option>
+            </select>
+          </div>
+          <div style="position:relative;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label class="form-label" style="margin:0;">Cari / Nama Pelanggan *</label>
+              <button type="button" onclick="toggleMemberScannerPanel()" style="font-size:11px; font-weight:700; color:#e15b78;">
+                📷 Scan Member
+              </button>
+            </div>
+            <div style="position:relative;">
+              <input type="text" id="eoCustomerName" required autocomplete="off" oninput="handleCustomerSearchInput(this.value)" onfocus="handleCustomerSearchInput(this.value)" placeholder="Ketik nama / kode member..." class="form-control" />
+              <button type="button" id="eoClearCustBtn" onclick="clearSelectedCustomer()" class="hidden" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:12px;" title="Hapus pilihan">✕</button>
+            </div>
+            <div id="eoCustomerDropdown" class="autocomplete-list hidden"></div>
+          </div>
+        </div>
+
+        <div id="memberScannerPanel" class="hidden" style="padding:14px; border-radius:16px; background:var(--bg-peach); border:1px solid var(--border-peach); display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700; color:#7c3445;">📷 Scan QR / Kode Member Club</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" id="btnToggleQrCamera" onclick="toggleQrCameraScanner()" class="btn btn-white btn-xs" style="color:#e15b78;">
+                📷 Buka Kamera
+              </button>
+              <button type="button" onclick="document.getElementById('qrImageUploadInput').click()" class="btn btn-white btn-xs" title="Scan dari Foto QR">
+                🖼️ Foto QR
+              </button>
+              <input type="file" id="qrImageUploadInput" accept="image/*" onchange="scanQrFromUploadedImage(event)" class="hidden" />
+              <button type="button" onclick="toggleMemberScannerPanel(false)" style="color:#94a3b8; padding:2px 4px;">✕</button>
+            </div>
+          </div>
+
+          <div id="qrCameraWrapper" class="hidden" style="position:relative; border-radius:12px; overflow:hidden; background:#0f172a; border:1px solid #cbd5e1;">
+            <video id="qrScannerVideo" autoplay playsinline muted style="width:100%; max-height:190px; object-fit:cover; display:block;"></video>
+            <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;">
+              <div style="width:130px; height:130px; border:2px dashed #fb7185; border-radius:14px; box-shadow:0 0 0 9999px rgba(15,23,42,0.35);"></div>
+            </div>
+            <p id="qrCameraStatusText" style="position:absolute; bottom:6px; left:8px; right:8px; text-align:center; font-size:11px; color:#ffffff; background:rgba(15,23,42,0.75); padding:4px 8px; border-radius:8px;">
+              Arahkan QR Code kartu member ke kotak merah...
+            </p>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="memberCodeScanInput" onkeydown="if(event.key==='Enter'){event.preventDefault(); applyMemberCodeScan();}" placeholder="Ketik / Scan Kode (misal: MBR-202601)" class="form-control form-control-sm" style="text-transform:uppercase;" />
+            <button type="button" onclick="applyMemberCodeScan()" class="btn btn-rose btn-sm">Cek Kode</button>
+          </div>
+          <div id="quickMemberChips" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;"></div>
+        </div>
+
+        <div id="eoSelectedMemberBadge" class="hidden" style="padding:12px; border-radius:14px; background:#ecfdf5; border:1px solid #a7f3d0; font-size:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <p id="eoMemberBadgeTitle" style="font-weight:700; color:#065f46;"></p>
+            <p id="eoMemberBadgeSensitivity" style="font-size:11px; color:#92400e; margin-top:2px;"></p>
+          </div>
+          <span id="eoMemberBadgePoints" class="badge badge-rose"></span>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Nomor WhatsApp *</label>
+            <input type="tel" id="eoPhone" required placeholder="081234567890" class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Pilih Pelayanan Tersedia *</label>
+            <select id="eoServiceSelect" required class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Tanggal Jadwal *</label>
+            <input type="date" id="eoDate" onchange="checkExtraOrderHolidayWarning()" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Slot Jam Operasional *</label>
+            <select id="eoTime" required class="form-control"></select>
+          </div>
+        </div>
+
+        <div id="eoHolidayAlert" class="hidden" style="padding:12px; border-radius:14px; background:#fff1f2; border:1px solid #fecdd3; font-size:12px; color:#9f1239;"></div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Status Pembayaran &amp; Booking</label>
+            <select id="eoStatus" class="form-control">
+              <option value="Terkonfirmasi">Terkonfirmasi (DP 50% Lunas)</option>
+              <option value="Dalam Proses">Dalam Proses</option>
+              <option value="Selesai">Selesai (Bayar Penuh)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Catatan Treatment</label>
+            <input type="text" id="eoNotes" placeholder="Misal: Rambut panjang, warna ash" class="form-control" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" onclick="closeExtraOrderModal()" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Pesanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div style="width:46px; height:46px; border-radius:14px; background:#fff1f2; color:#e15b78; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;">
+        ⚠️
+      </div>
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:700;">Konfirmasi Aksi</h3>
+      <p id="confirmMessage" style="font-size:13px; color:#64748b; margin-top:4px;">Apakah Anda yakin?</p>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')" class="btn btn-ghost">Batal</button>
+        <button id="confirmExecuteBtn" class="btn btn-rose">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAccountModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pengaturan &amp; Profil Akun Admin</h3>
+          <p style="font-size:11px; color:#64748b;">Kelola nama tampilan, email login, dan kata sandi administrator</p>
+        </div>
+        <button type="button" onclick="closeModal('adminAccountModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveAdminAccountSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">Nama Tampilan Admin *</label>
+          <input type="text" id="accAdminDisplayName" required minlength="3" placeholder="Pemilik Salon" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Username / Email Login *</label>
+          <input type="text" id="accAdminEmail" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Kata Sandi Baru (Kosongkan jika tidak diubah)</label>
+          <input type="password" id="accAdminNewPassword" minlength="6" placeholder="Minimal 6 karakter" class="form-control" />
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span style="color:#475569;">Akses cepat pengaturan jam operasional salon:</span>
+          <button type="button" onclick="closeModal('adminAccountModal'); openOperationalHoursModal();" class="btn btn-white btn-xs" style="color:#e15b78;">Atur Jam</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('adminAccountModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="operationalHoursModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Jam Operasional Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur jam buka &amp; tutup untuk pembagian slot jadwal</p>
+        </div>
+        <button type="button" onclick="closeModal('operationalHoursModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveOperationalHours(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jam Buka *</label>
+            <input type="time" id="settingOpenTime" value="09:00" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Jam Tutup *</label>
+            <input type="time" id="settingCloseTime" value="20:00" required class="form-control" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('operationalHoursModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Jam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+
+    let qrCameraStream = null;
+    let qrScanIntervalId = null;
+
+    /* Inisialisasi form (dulu: openExtraOrderModal). Prefill tanggal/jam dari URL. */
+    function initExtraOrderForm() {
+      const params = new URLSearchParams(window.location.search);
+      const prefillDate = params.get('date') || '';
+      const prefillTime = params.get('time') || '';
+
+      const activeServices = appState.services.filter(s => s.available);
+      document.getElementById('eoServiceSelect').innerHTML = activeServices.map(s =>
+        `<option value="${s.id}">${s.name} (${formatRupiah(s.price)})</option>`
+      ).join('');
+
+      const slots = getOperasionalSlots();
+      document.getElementById('eoTime').innerHTML = slots.map(sl =>
+        `<option value="${sl}" ${sl === prefillTime ? 'selected' : ''}>${sl} WIB</option>`
+      ).join('');
+
+      const formEl = document.getElementById('extraOrderForm');
+      if (formEl) formEl.reset();
+      clearSelectedCustomer(false);
+      toggleMemberScannerPanel(false);
+      renderQuickMemberChips();
+      document.getElementById('eoDate').value = prefillDate || '2026-11-21';
+      if (prefillTime) document.getElementById('eoTime').value = prefillTime;
+      checkExtraOrderHolidayWarning();
+      openModal('extraOrderModal');
+    }
+
+    /* Tutup form = kembali ke halaman Jadwal & Pesanan */
+    function closeExtraOrderModal() {
+      stopQrCameraScanner();
+      document.getElementById('eoCustomerDropdown').classList.add('hidden');
+      const d = (document.getElementById('eoDate') || {}).value;
+      goTo('jadwalPesanan.html' + (d ? '?date=' + encodeURIComponent(d) : ''));
+    }
+
+    function handleCustomerSearchInput(queryVal) {
+      const dropdown = document.getElementById('eoCustomerDropdown');
+      const clearBtn = document.getElementById('eoClearCustBtn');
+      const q = (queryVal || '').trim().toLowerCase();
+      clearBtn.classList.toggle('hidden', q.length === 0);
+
+      const matches = appState.customers.filter(c =>
+        !q || c.name.toLowerCase().includes(q) || (c.memberCode && c.memberCode.toLowerCase().includes(q)) || c.phone.includes(q)
+      );
+
+      if (matches.length === 0) {
+        dropdown.innerHTML = `<div style="padding:10px 14px; font-size:12px; color:#64748b;">Pelanggan baru — akan otomatis terdaftar saat disimpan.</div>`;
+      } else {
+        dropdown.innerHTML = matches.map(c => `
+          <button type="button" onclick="selectCustomerForOrder('${c.id}')" class="autocomplete-item">
+            <div>
+              <strong style="font-size:12px; display:block;">${c.name}</strong>
+              <span style="font-size:11px; color:#94a3b8;">${c.phone} • <strong style="color:#e15b78;">${c.memberCode || c.id}</strong></span>
+            </div>
+            <span class="badge badge-rose">${c.memberPoints} Poin</span>
+          </button>
+        `).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    function selectCustomerForOrder(custId) {
+      const cust = appState.customers.find(c => c.id === custId);
+      if (!cust) return;
+      document.getElementById('eoCustomerName').value = cust.name;
+      document.getElementById('eoPhone').value = cust.phone;
+      document.getElementById('eoClearCustBtn').classList.remove('hidden');
+      document.getElementById('eoCustomerDropdown').classList.add('hidden');
+
+      const badge = document.getElementById('eoSelectedMemberBadge');
+      document.getElementById('eoMemberBadgeTitle').textContent = `Member Terverifikasi: ${cust.name} (${cust.memberCode || cust.id})`;
+      document.getElementById('eoMemberBadgeSensitivity').textContent = `Catatan Sensitivitas: ${cust.sensitivity}`;
+      document.getElementById('eoMemberBadgePoints').textContent = `${cust.memberPoints} Poin`;
+      badge.classList.remove('hidden');
+    }
+
+    function clearSelectedCustomer(focusInput = true) {
+      document.getElementById('eoCustomerName').value = '';
+      document.getElementById('eoPhone').value = '';
+      document.getElementById('eoClearCustBtn').classList.add('hidden');
+      document.getElementById('eoSelectedMemberBadge').classList.add('hidden');
+      document.getElementById('eoCustomerDropdown').classList.add('hidden');
+      if (focusInput) document.getElementById('eoCustomerName').focus();
+    }
+
+    function renderQuickMemberChips() {
+      const container = document.getElementById('quickMemberChips');
+      if (!container) return;
+      container.innerHTML = `<span style="font-size:10px; font-weight:600; color:#64748b;">Simulasi Scan:</span>` +
+        appState.customers.slice(0, 3).map(c => `
+          <button type="button" onclick="simulateMemberScan('${c.memberCode || c.id}')" class="btn btn-white btn-xs" style="color:#c84663;">
+            📷 ${c.memberCode || c.id}
+          </button>
+        `).join('');
+    }
+
+    function toggleMemberScannerPanel(forceState) {
+      const panel = document.getElementById('memberScannerPanel');
+      const shouldShow = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !shouldShow);
+      if (shouldShow) {
+        document.getElementById('eoCustomerDropdown').classList.add('hidden');
+        renderQuickMemberChips();
+        document.getElementById('memberCodeScanInput').focus();
+      } else {
+        stopQrCameraScanner();
+      }
+    }
+
+    function stopQrCameraScanner() {
+      if (qrScanIntervalId) {
+        clearInterval(qrScanIntervalId);
+        qrScanIntervalId = null;
+      }
+      if (qrCameraStream) {
+        qrCameraStream.getTracks().forEach(track => track.stop());
+        qrCameraStream = null;
+      }
+      const video = document.getElementById('qrScannerVideo');
+      if (video) video.srcObject = null;
+      const wrapper = document.getElementById('qrCameraWrapper');
+      if (wrapper) wrapper.classList.add('hidden');
+      const btn = document.getElementById('btnToggleQrCamera');
+      if (btn) btn.textContent = '📷 Buka Kamera';
+    }
+
+    async function toggleQrCameraScanner() {
+      if (qrCameraStream) {
+        stopQrCameraScanner();
+        return;
+      }
+      const wrapper = document.getElementById('qrCameraWrapper');
+      const video = document.getElementById('qrScannerVideo');
+      const statusText = document.getElementById('qrCameraStatusText');
+      const btn = document.getElementById('btnToggleQrCamera');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Browser ini tidak mendukung akses kamera langsung. Gunakan input kode atau simulasi.', 'warning');
+        return;
+      }
+
+      try {
+        qrCameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = qrCameraStream;
+        wrapper.classList.remove('hidden');
+        btn.textContent = '⏹️ Tutup Kamera';
+
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13'] });
+          statusText.textContent = 'Kamera aktif — arahkan QR Code member ke kotak merah...';
+          qrScanIntervalId = setInterval(async () => {
+            if (!video || video.readyState < 2) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                const scannedVal = codes[0].rawValue.trim();
+                document.getElementById('memberCodeScanInput').value = scannedVal;
+                stopQrCameraScanner();
+                applyMemberCodeScan();
+              }
+            } catch (_) {}
+          }, 450);
+        } else {
+          statusText.textContent = 'Kamera aktif (auto-deteksi QR tidak didukung browser ini, ketik kode di bawah).';
+        }
+      } catch (err) {
+        showToast('Izin kamera ditolak atau kamera tidak tersedia di perangkat.', 'error');
+        stopQrCameraScanner();
+      }
+    }
+
+    async function scanQrFromUploadedImage(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (!('BarcodeDetector' in window)) {
+        showToast('Browser tidak mendukung pembacaan QR dari gambar. Ketik kode member secara manual.', 'warning');
+        return;
+      }
+
+      try {
+        const bitmap = await createImageBitmap(file);
+        const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128'] });
+        const results = await detector.detect(bitmap);
+        if (results && results.length > 0 && results[0].rawValue) {
+          document.getElementById('memberCodeScanInput').value = results[0].rawValue.trim();
+          applyMemberCodeScan();
+        } else {
+          showToast('QR Code tidak terbaca pada gambar tersebut.', 'error');
+        }
+      } catch (_) {
+        showToast('Gagal memproses gambar QR Code.', 'error');
+      }
+    }
+
+    function simulateMemberScan(code) {
+      document.getElementById('memberCodeScanInput').value = code;
+      applyMemberCodeScan();
+    }
+
+    function applyMemberCodeScan() {
+      const rawInput = (document.getElementById('memberCodeScanInput').value || '').trim();
+      if (!rawInput) {
+        showToast('Masukkan atau pindai kode member terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const cleaned = rawInput.split('/').pop().replace(/^member:/i, '').trim().toLowerCase();
+      const normalizedDigits = cleaned.replace(/[^0-9]/g, '');
+
+      const found = appState.customers.find(c => {
+        const mCode = (c.memberCode || '').toLowerCase();
+        const cId = (c.id || '').toLowerCase();
+        const phone = (c.phone || '').replace(/\s+/g, '');
+        return (
+          mCode === cleaned ||
+          cId === cleaned ||
+          phone === cleaned ||
+          (normalizedDigits.length >= 4 && (mCode.endsWith(normalizedDigits) || phone.endsWith(normalizedDigits)))
+        );
+      });
+
+      if (!found) {
+        showToast(`Kode member "${rawInput.toUpperCase()}" tidak terdaftar.`, 'error');
+        return;
+      }
+      selectCustomerForOrder(found.id);
+      toggleMemberScannerPanel(false);
+      showToast(`Member ${found.name} (${found.memberCode || found.id}) berhasil dipindai!`, 'success');
+    }
+
+    function checkExtraOrderHolidayWarning() {
+      const dateVal = document.getElementById('eoDate')?.value;
+      const alertBox = document.getElementById('eoHolidayAlert');
+      const holiday = getHolidayByDate(dateVal);
+      if (holiday) {
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = `<strong>Hari Libur Resmi Salon (${formatDateID(dateVal)}):</strong> ${holiday.note}. Jadwal baru tidak dapat dibuat di tanggal ini.`;
+      } else {
+        alertBox.classList.add('hidden');
+      }
+    }
+
+    function submitExtraOrder(e) {
+      e.preventDefault();
+      const type = document.getElementById('eoType').value;
+      const customerName = document.getElementById('eoCustomerName').value.trim();
+      const phone = document.getElementById('eoPhone').value.trim();
+      const serviceId = document.getElementById('eoServiceSelect').value;
+      const date = document.getElementById('eoDate').value;
+      const time = document.getElementById('eoTime').value;
+      const status = document.getElementById('eoStatus').value;
+      const notes = document.getElementById('eoNotes').value.trim();
+
+      if (!/^[a-zA-Z\s]{3,}$/.test(customerName)) {
+        showToast('Nama pelanggan minimal 3 karakter dan hanya berisi huruf.', 'error');
+        return;
+      }
+      if (!/^(08|628)\d{8,11}$/.test(phone)) {
+        showToast('Nomor WhatsApp harus diawali 08x atau 628x (10–14 digit).', 'error');
+        return;
+      }
+      const holiday = getHolidayByDate(date);
+      if (holiday) {
+        showToast(`Gagal! ${formatDateID(date)} adalah Hari Libur Resmi Salon.`, 'error');
+        return;
+      }
+      if (type !== 'Pesanan Tambahan') {
+        const conflict = appState.bookings.some(b => b.date === date && b.time === time && b.status !== 'Ditolak');
+        if (conflict) {
+          showToast(`Jadwal bentrok! Slot ${time} WIB pada ${formatDateID(date)} sudah dipesan.`, 'error');
+          return;
+        }
+      }
+
+      const srv = appState.services.find(s => s.id === serviceId);
+      const newId = 'BK-' + Math.floor(2607 + Math.random() * 899);
+      const paidAmount = status === 'Selesai' ? srv.price : Math.round(srv.price * 0.5);
+
+      let cust = appState.customers.find(c => c.name.toLowerCase() === customerName.toLowerCase());
+      if (!cust) {
+        const nextNum = appState.customers.length + 1;
+        cust = {
+          id: 'CST-' + nextNum,
+          memberCode: 'MBR-20260' + nextNum,
+          name: customerName,
+          phone,
+          email: '-',
+          sensitivity: 'Belum ada catatan sensitivitas.',
+          memberPoints: 50
+        };
+        appState.customers.unshift(cust);
+      }
+
+      appState.bookings.unshift({
+        id: newId, type, customerId: cust.id, customerName, phone,
+        serviceId: srv.id, serviceName: srv.name, date, time,
+        price: srv.price, dpAmount: paidAmount, dpVerified: true,
+        paymentStatus: status === 'Selesai' ? 'Lunas' : 'DP Terbayar',
+        dpMethod: 'Input Admin', dpSenderName: customerName, dpUploadedAt: date, dpProofImage: '',
+        status,
+        notes: notes || 'Diinput oleh Pemilik Salon'
+      });
+
+      appState.transactions.unshift({
+        id: 'TRX-' + Date.now().toString().slice(-4),
+        type: 'income', date,
+        desc: `${type} ${newId} — ${customerName} (${srv.name})`,
+        amount: paidAmount, bookingId: newId
+      });
+
+      saveState();
+      stopQrCameraScanner();
+      setFlash(`${type} (${newId}) berhasil ditambahkan!`, 'success');
+      goToAfterSave('jadwalPesanan.html?date=' + encodeURIComponent(date));
+    }
+
+
+    function pageInit() {
+      initExtraOrderForm();
+    }
+
+  </script>
+</body>
+</html>

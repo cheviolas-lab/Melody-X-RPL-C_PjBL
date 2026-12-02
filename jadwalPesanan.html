@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC BEAUTY SALON — Jadwal &amp; Pesanan</title>
+
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="sidebar-backdrop hidden"></div>
+
+  <div id="adminAppShell" class="app-shell">
+    <!-- ==================== [C2] SIDEBAR NAVIGASI KIRI ==================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-box">
+          <div class="brand-icon"><!-- Masukkan logo salon Anda di sini --></div>
+          <div>
+            <h1 class="brand-title">DYNAMIC BEAUTY</h1>
+            <p class="brand-subtitle">SALON ADMIN</p>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="btn-close-mobile" aria-label="Tutup Menu">✕</button>
+      </div>
+
+      <div class="sidebar-menu">
+        <div>
+          <p class="menu-group-label">DASHBOARDS</p>
+          <nav class="nav-list">
+            <button onclick="window.location.href='berandaAdmin.html'" data-nav="dashboard" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">📊</span><span>Dashboard</span></span>
+            </button>
+            <button onclick="window.location.href='PelayananPromo.html'" data-nav="catalog" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💆‍♀️</span><span>Pelayanan &amp; Promo</span></span>
+            </button>
+            <button onclick="window.location.href='jadwalPesanan.html'" data-nav="booking" class="nav-btn nav-active">
+              <span class="nav-btn-left"><span class="nav-icon">📅</span><span>Jadwal &amp; Pesanan</span></span>
+              <span id="badgePendingBooking" class="nav-badge hidden">0</span>
+            </button>
+            <button onclick="window.location.href='Keuangan.html'" data-nav="finance" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">💰</span><span>Keuangan</span></span>
+            </button>
+            <button onclick="window.location.href='DataPelanggan.html'" data-nav="customers" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">👥</span><span>Data Pelanggan</span></span>
+            </button>
+            <button onclick="window.location.href='Ulasan.html'" data-nav="reviews" class="nav-btn">
+              <span class="nav-btn-left"><span class="nav-icon">⭐</span><span>Ulasan</span></span>
+              <span id="badgeUnrepliedReview" class="nav-badge nav-badge-amber hidden">0</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sim-box" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+            <div onclick="openAdminAccountModal()" title="Klik untuk membuka Pengaturan Akun" style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer; padding:4px 6px; border-radius:12px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.65)'" onmouseout="this.style.background='transparent'">
+              <div class="admin-avatar" id="sidebarAdminAvatar" style="width:36px; height:36px; flex-shrink:0;">DB</div>
+              <div style="min-width:0;">
+                <p id="sidebarAdminName" class="sim-box-title" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Pemilik Salon</p>
+                <p id="sidebarAdminAccountText" class="sim-box-desc" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">admin@dynamicbeauty.id</p>
+              </div>
+            </div>
+
+            <button type="button" onclick="openOperationalHoursModal()" title="Pengaturan Jam Operasional" class="btn btn-white btn-xs" style="width:32px; height:32px; padding:0; flex-shrink:0;">
+              ⚙️
+            </button>
+          </div>
+
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="openConfirmModal('Reset Data Contoh?', 'Semua perubahan transaksi, booking, dan katalog akan dikembalikan ke data awal.', resetSeedData)" class="btn btn-white btn-xs" style="flex:1; color:#64748b;">
+              ↺ Reset
+            </button>
+            <button type="button" onclick="openConfirmModal('Keluar dari Dashboard?', 'Anda akan kembali ke halaman Login Admin.', handleAdminLogout)" class="btn btn-soft-rose btn-xs" style="flex:1;">
+              ↪ Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== [C3] KOLOM UTAMA & TOPBAR ATAS ==================== -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="hamburgerMenuBtn" onclick="toggleSidebar()" aria-label="Toggle Menu" class="btn-hamburger">☰</button>
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalQuickSearch" onkeyup="handleGlobalSearch(event)" placeholder="Cari pelanggan, kode booking, atau layanan..." class="search-input" />
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button onclick="openExtraOrderModal()" class="btn btn-rose">
+            <span>+ Tambah Pesanan </span>
+          </button>
+
+          <button onclick="goTo('jadwalPesanan.html')" class="btn-notif" title="Notifikasi Pesanan Menunggu DP">
+            <span>🔔</span>
+            <span id="topNotifDot" class="notif-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== [C4] RUANG KERJA 6 TAB HALAMAN ==================== -->
+      <main class="workspace">
+        <section id="tab-booking" class="tab-section">
+          <div class="card-compact" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+            <div>
+              <h2 style="font-size:18px; font-weight:700;">Manajemen Jadwal &amp; Pesanan Pelanggan</h2>
+              <p style="font-size:12px; color:#64748b;">Konfirmasi atau tolak pesanan, validasi bukti transfer DP, dan buat pesanan tambahan</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button onclick="openHolidayModal()" class="btn btn-soft-amber">
+                🏖️ Hari Libur Salon
+              </button>
+              <button onclick="openExtraOrderModal()" class="btn btn-rose">
+                + Tambah Pesanan
+              </button>
+            </div>
+          </div>
+
+          <div id="bookingHolidayBanner" class="hidden" style="background:#fffbeb; border:1px solid #fde68a; border-radius:16px; padding:14px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+            <div id="bookingHolidayBannerText" style="font-size:13px; color:#78350f;"></div>
+            <button onclick="openHolidayModal()" class="btn btn-white btn-xs">Kelola Libur</button>
+          </div>
+
+          <!-- Kalender Jadwal Interaktif -->
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button onclick="changeCalendarMonth(-1)" class="btn btn-white btn-sm">◀</button>
+                <button onclick="changeCalendarMonth(1)" class="btn btn-white btn-sm">▶</button>
+                <button onclick="openExtraOrderModalWithDate()" class="btn btn-rose btn-sm">+ Tambah Jadwal</button>
+                <button onclick="openHolidayModal()" class="btn btn-soft-amber btn-sm">Atur Libur</button>
+              </div>
+              <h3 id="dashCalendarMonthLabel" style="font-size:18px; font-weight:800;">November 2026</h3>
+              <div style="display:flex; align-items:center; gap:12px; font-size:12px; color:#64748b;">
+                <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#e15b78;"></span> Terkonfirmasi</span>
+                <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#f59e0b;"></span> Menunggu / Libur</span>
+                <span><span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:#10b981;"></span> Selesai</span>
+              </div>
+            </div>
+
+            <div class="calendar-layout">
+              <div>
+                <div class="cal-weekdays">
+                  <div>Min</div><div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div>
+                </div>
+                <div id="dashCalendarGrid" class="cal-days-grid"></div>
+              </div>
+
+              <div class="daily-slots-panel">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid #e2e8f0;">
+                    <div>
+                      <p style="font-size:11px; font-weight:600; color:#94a3b8;">Slot Jadwal Tanggal</p>
+                      <h4 id="dashSelectedDateTitle" style="font-size:14px; font-weight:700;">21 November 2026</h4>
+                    </div>
+                    <span id="dashHolidayBadge" class="badge badge-amber hidden">Libur Salon</span>
+                  </div>
+                  <div id="dashDailySlotsContainer" style="margin-top:12px; display:flex; flex-direction:column; gap:8px; max-height:300px; overflow-y:auto; overflow-x:hidden; padding-right:4px;"></div>
+                </div>
+                <button onclick="openExtraOrderModalWithDate()" class="btn btn-soft-rose btn-sm" style="width:100%; margin-top:14px;">+ Booking di Tanggal Ini</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <select id="filterBookingStatus" onchange="renderBookings()" class="form-control form-control-sm" style="width:auto;">
+                  <option value="ALL">Semua Status</option>
+                  <option value="Menunggu DP">Menunggu Konfirmasi / DP</option>
+                  <option value="Terkonfirmasi">Terkonfirmasi</option>
+                  <option value="Dalam Proses">Dalam Proses</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Ditolak">Ditolak</option>
+                </select>
+                <input type="date" id="filterBookingDate" onchange="renderBookings()" class="form-control form-control-sm" style="width:auto;" />
+                <button onclick="resetBookingFilters()" class="btn btn-ghost btn-sm">Reset</button>
+              </div>
+              <div class="search-wrapper" style="max-width:250px;">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchBookingInput" oninput="renderBookings()" placeholder="Cari pelanggan / kode..." class="search-input" />
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kode &amp; Tipe</th>
+                    <th>Pelanggan</th>
+                    <th>Layanan &amp; Catatan</th>
+                    <th>Tanggal &amp; Jam</th>
+                    <th>Harga &amp; DP</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Aksi Admin</th>
+                  </tr>
+                </thead>
+                <tbody id="bookingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>&copy; 2026 <strong>Dynamic Beauty Salon</strong>. Seluruh Hak Cipta Dilindungi Undang-Undang.</p>
+        <p>Sistem Informasi Manajemen &amp; Reservasi Salon • Versi Admin 1.0</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL POP-UP HALAMAN INI
+       ========================================================================= -->
+
+  <div id="bookingDetailModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 style="font-size:17px; font-weight:700;">Detail Pesanan, Bukti DP &amp; Pelunasan</h3>
+        <button onclick="closeModal('bookingDetailModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <div id="bookingDetailContent" style="display:flex; flex-direction:column; gap:12px; font-size:13px;"></div>
+      <div id="bookingDetailActions" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <div id="settlementModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pelunasan &amp; Penyelesaian Layanan</h3>
+          <p style="font-size:11px; color:#64748b;">Catat sisa pembayaran pelanggan ke laporan keuangan</p>
+        </div>
+        <button type="button" onclick="closeModal('settlementModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="submitSettlementForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="settleBookingId" />
+        <div id="settlementSummaryBox" style="padding:14px; border-radius:16px; background:var(--bg-peach); border:1px solid var(--border-peach); font-size:12px;"></div>
+        <div>
+          <label class="form-label">Metode Pelunasan Sisa Tagihan *</label>
+          <select id="settleMethod" class="form-control">
+            <option value="Tunai (Cash)">Tunai (Cash di Salon)</option>
+            <option value="Transfer Bank">Transfer Bank (BCA / BRI / Mandiri)</option>
+            <option value="QRIS / E-Wallet">QRIS / E-Wallet (DANA / OVO / GoPay)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Catatan Pelunasan (Opsional)</label>
+          <input type="text" id="settleNote" placeholder="Contoh: Lunas setelah treatment selesai" class="form-control" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('settlementModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-emerald">Konfirmasi Lunas &amp; Selesai</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="proofZoomModal" class="modal-overlay" onclick="closeModal('proofZoomModal')">
+    <div class="modal-box modal-md" onclick="event.stopPropagation()" style="text-align:center;">
+      <div class="modal-header">
+        <h3 style="font-size:16px; font-weight:700;">Pratinjau Bukti Pembayaran DP</h3>
+        <button type="button" onclick="closeModal('proofZoomModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <img id="proofZoomImg" src="" alt="Bukti Transfer DP" style="max-width:100%; max-height:65vh; border-radius:14px; border:1px solid #e2e8f0;" />
+      <p id="proofZoomCaption" style="font-size:12px; color:#64748b; margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <div id="holidayModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Hari Libur Resmi Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur tanggal tutup salon &amp; pantau jadwal terdampak</p>
+        </div>
+        <button onclick="closeModal('holidayModal')" style="color:#94a3b8;">✕</button>
+      </div>
+
+      <div id="holidayModalAlert" class="hidden" style="padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px;"></div>
+
+      <form onsubmit="saveHolidayForm(event)" style="background:#fffbeb; border:1px solid #fde68a; border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+        <input type="hidden" id="holidayEditOldDate" />
+        <div class="form-grid-2">
+          <div>
+            <label for="newHolidayDate" class="form-label">Tanggal Libur *</label>
+            <input type="date" id="newHolidayDate" onchange="clearHolidayAlert()" class="form-control" />
+          </div>
+          <div>
+            <label for="newHolidayNote" class="form-label">Keterangan Libur</label>
+            <input type="text" id="newHolidayNote" placeholder="Contoh: Libur Hari Raya" class="form-control" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:11px; color:#64748b;">Tanggal lampau tidak dapat dipilih.</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="cancelEditHolidayBtn" onclick="resetHolidayForm()" class="btn btn-white btn-sm hidden">Batal Edit</button>
+            <button type="submit" id="submitHolidayBtn" class="btn btn-rose btn-sm">+ Tambah</button>
+          </div>
+        </div>
+      </form>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:12px;">
+          <strong>Daftar Hari Libur Terdaftar</strong>
+          <span id="holidayCountLabel" style="color:#94a3b8;">0 Tanggal</span>
+        </div>
+        <div id="holidayListContainer" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div style="width:46px; height:46px; border-radius:14px; background:#fff1f2; color:#e15b78; display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;">
+        ⚠️
+      </div>
+      <h3 id="confirmTitle" style="font-size:17px; font-weight:700;">Konfirmasi Aksi</h3>
+      <p id="confirmMessage" style="font-size:13px; color:#64748b; margin-top:4px;">Apakah Anda yakin?</p>
+      <div class="modal-footer">
+        <button onclick="closeModal('confirmModal')" class="btn btn-ghost">Batal</button>
+        <button id="confirmExecuteBtn" class="btn btn-rose">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminAccountModal" class="modal-overlay">
+    <div class="modal-box modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Pengaturan &amp; Profil Akun Admin</h3>
+          <p style="font-size:11px; color:#64748b;">Kelola nama tampilan, email login, dan kata sandi administrator</p>
+        </div>
+        <button type="button" onclick="closeModal('adminAccountModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveAdminAccountSettings(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">Nama Tampilan Admin *</label>
+          <input type="text" id="accAdminDisplayName" required minlength="3" placeholder="Pemilik Salon" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Username / Email Login *</label>
+          <input type="text" id="accAdminEmail" required placeholder="admin@dynamicbeauty.id" class="form-control" />
+        </div>
+        <div>
+          <label class="form-label">Kata Sandi Baru (Kosongkan jika tidak diubah)</label>
+          <input type="password" id="accAdminNewPassword" minlength="6" placeholder="Minimal 6 karakter" class="form-control" />
+        </div>
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <span style="color:#475569;">Akses cepat pengaturan jam operasional salon:</span>
+          <button type="button" onclick="closeModal('adminAccountModal'); openOperationalHoursModal();" class="btn btn-white btn-xs" style="color:#e15b78;">Atur Jam</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('adminAccountModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="operationalHoursModal" class="modal-overlay">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size:17px; font-weight:700;">Jam Operasional Salon</h3>
+          <p style="font-size:11px; color:#64748b;">Atur jam buka &amp; tutup untuk pembagian slot jadwal</p>
+        </div>
+        <button type="button" onclick="closeModal('operationalHoursModal')" style="color:#94a3b8;">✕</button>
+      </div>
+      <form onsubmit="saveOperationalHours(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid-2">
+          <div>
+            <label class="form-label">Jam Buka *</label>
+            <input type="time" id="settingOpenTime" value="09:00" required class="form-control" />
+          </div>
+          <div>
+            <label class="form-label">Jam Tutup *</label>
+            <input type="time" id="settingCloseTime" value="20:00" required class="form-control" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" onclick="closeModal('operationalHoursModal')" class="btn btn-ghost">Batal</button>
+          <button type="submit" class="btn btn-rose">Simpan Jam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
+  <script>
+    let calendarViewDate = new Date(2026, 10, 1);
+    let selectedCalendarDate = '2026-11-21';
+
+    function changeCalendarMonth(delta) {
+      calendarViewDate.setMonth(calendarViewDate.getMonth() + delta);
+      renderDashboardCalendar();
+    }
+
+    function selectCalendarDay(dateStr) {
+      selectedCalendarDate = dateStr;
+      renderDashboardCalendar();
+    }
+
+    function renderDashboardCalendar() {
+      const year = calendarViewDate.getFullYear();
+      const month = calendarViewDate.getMonth();
+      const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      document.getElementById('dashCalendarMonthLabel').textContent = `${monthNames[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('dashCalendarGrid');
+      let html = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div style="height:76px; border-radius:12px; background:#f8fafc;"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayBookings = appState.bookings.filter(b => b.date === dateStr && b.status !== 'Ditolak');
+        const holidayObj = getHolidayByDate(dateStr);
+        const isHoliday = Boolean(holidayObj);
+        const isSelected = selectedCalendarDate === dateStr;
+
+        html += `
+          <button type="button" onclick="selectCalendarDay('${dateStr}')" class="cal-cell ${isSelected ? 'selected' : isHoliday ? 'holiday' : ''}">
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+              <span style="font-size:12px; font-weight:700; color:${isSelected ? '#e15b78' : isHoliday ? '#b45309' : '#334155'};">${day}</span>
+              ${isHoliday ? `<span style="font-size:9px; font-weight:700; padding:1px 5px; border-radius:4px; background:#fef3c7; color:#92400e;">Libur</span>` : ''}
+            </div>
+            <div style="display:flex; flex-direction:column; gap:2px; width:100%;">
+              ${dayBookings.slice(0, 2).map(b => `
+                <div class="cal-event-pill" style="background:${b.status === 'Selesai' ? '#d1fae5' : b.status === 'Menunggu DP' ? '#fef3c7' : '#ffe4e6'}; color:${b.status === 'Selesai' ? '#047857' : b.status === 'Menunggu DP' ? '#b45309' : '#be123c'};">
+                  ${b.time} ${b.customerName.split(' ')[0]}
+                </div>
+              `).join('')}
+            </div>
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+
+      document.getElementById('dashSelectedDateTitle').textContent = formatDateID(selectedCalendarDate);
+      const holiday = getHolidayByDate(selectedCalendarDate);
+      const holidayBadge = document.getElementById('dashHolidayBadge');
+      const container = document.getElementById('dashDailySlotsContainer');
+
+      if (holiday) {
+        holidayBadge.classList.remove('hidden');
+        container.innerHTML = `
+          <div style="padding:16px; border-radius:12px; background:#fffbeb; border:1px solid #fde68a; text-align:center; font-size:12px; color:#92400e;">
+            <span style="font-size:20px; margin-bottom:6px; display:block;">🏖️</span>
+            <strong>Hari Libur Resmi Salon</strong>
+            <p style="margin-top:4px;">${holiday.note}</p>
+          </div>
+        `;
+        return;
+      }
+
+      holidayBadge.classList.add('hidden');
+      const slots = getOperasionalSlots();
+      container.innerHTML = slots.map(slot => {
+        const booked = appState.bookings.find(b => b.date === selectedCalendarDate && b.time === slot && b.status !== 'Ditolak');
+        if (booked) {
+          return `
+            <div style="padding:10px 12px; border-radius:12px; background:#ffffff; border:1px solid #fecdd3; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
+              <div style="min-width:0; overflow:hidden;">
+                <span style="font-weight:700; color:#e15b78;">${slot} WIB</span>
+                <p style="font-weight:700; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${booked.customerName}</p>
+                <p style="font-size:11px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${booked.serviceName}</p>
+              </div>
+              <button onclick="openBookingDetail('${booked.id}')" class="btn btn-soft-rose btn-xs" style="flex-shrink:0;">Detail</button>
+            </div>
+          `;
+        }
+        return `
+          <div style="padding:9px 12px; border-radius:12px; background:#ffffff; border:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
+            <span><strong>${slot} WIB</strong> <span style="color:#059669; font-weight:700;">• Kosong</span></span>
+            <button onclick="openExtraOrderModal('${selectedCalendarDate}', '${slot}')" style="color:#e15b78; font-weight:700; flex-shrink:0;">+ Isi</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function resetBookingFilters() {
+      document.getElementById('filterBookingStatus').value = 'ALL';
+      document.getElementById('filterBookingDate').value = '';
+      document.getElementById('searchBookingInput').value = '';
+      renderBookings();
+    }
+
+    function getBookingPaymentMeta(b) {
+      const paidSoFar = appState.transactions
+        .filter(t => t.bookingId === b.id && t.type === 'income')
+        .reduce((s, t) => s + Number(t.amount), 0);
+      const effectivePaid = paidSoFar > 0 ? paidSoFar : (b.dpVerified ? Number(b.dpAmount || 0) : 0);
+      const remaining = Math.max(0, Number(b.price) - effectivePaid);
+
+      let payStatus = b.paymentStatus;
+      if (!payStatus) {
+        if (b.status === 'Selesai' || remaining === 0) payStatus = 'Lunas';
+        else if (b.dpVerified) payStatus = 'DP Terbayar';
+        else if (b.dpProofImage) payStatus = 'Menunggu Verifikasi DP';
+        else payStatus = 'Belum Bayar DP';
+      }
+      return { effectivePaid, remaining, payStatus };
+    }
+
+    function getPaymentBadge(payStatus, remaining) {
+      if (payStatus === 'Lunas') return `<span class="badge badge-emerald">Lunas</span>`;
+      if (payStatus === 'DP Terbayar') return `<span class="badge badge-sky">DP Valid • Sisa ${formatRupiah(remaining)}</span>`;
+      if (payStatus === 'Hangus (Non-Refundable)') return `<span class="badge badge-rose">Hangus (Non-Refundable)</span>`;
+      if (payStatus === 'Bukti Ditolak') return `<span class="badge badge-rose">Bukti Ditolak</span>`;
+      return `<span class="badge badge-amber">Cek Bukti DP</span>`;
+    }
+
+    function renderBookings() {
+      const statusFilter = document.getElementById('filterBookingStatus').value;
+      const dateFilter = document.getElementById('filterBookingDate').value;
+      const query = document.getElementById('searchBookingInput').value.toLowerCase().trim();
+
+      const filtered = appState.bookings.filter(b => {
+        const matchStatus = statusFilter === 'ALL' || b.status === statusFilter;
+        const matchDate = !dateFilter || b.date === dateFilter;
+        const matchQuery = !query || b.customerName.toLowerCase().includes(query) || b.id.toLowerCase().includes(query) || b.serviceName.toLowerCase().includes(query);
+        return matchStatus && matchDate && matchQuery;
+      });
+
+      const tbody = document.getElementById('bookingTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:#94a3b8;">Tidak ada data pesanan yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => {
+        const pay = getBookingPaymentMeta(b);
+        return `
+        <tr>
+          <td>
+            <strong style="font-size:12px;">${b.id}</strong>
+            <span style="display:block; font-size:11px; color:#e15b78; font-weight:600;">${b.type}</span>
+          </td>
+          <td>
+            <strong>${b.customerName}</strong>
+            <span style="display:block; font-size:12px; color:#94a3b8;">${b.phone}</span>
+          </td>
+          <td>
+            <strong style="color:#334155;">${b.serviceName}</strong>
+            <span style="display:block; font-size:11px; color:#94a3b8;">${b.notes || '-'}</span>
+          </td>
+          <td style="font-size:12px;">
+            <strong>${formatDateID(b.date)}</strong>
+            <span style="display:block; color:#e15b78; font-weight:700;">${b.time} WIB</span>
+          </td>
+          <td style="font-size:12px;">
+            <strong>${formatRupiah(b.price)}</strong>
+            <div style="margin-top:4px;">${getPaymentBadge(pay.payStatus, pay.remaining)}</div>
+          </td>
+          <td>${getStatusBadge(b.status)}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            ${b.status === 'Menunggu DP' ? `
+              <button onclick="openBookingDetail('${b.id}')" class="btn btn-soft-amber btn-xs">Cek Bukti</button>
+              <button onclick="confirmBooking('${b.id}')" class="btn btn-soft-emerald btn-xs">Konfirmasi</button>
+              <button onclick="rejectBooking('${b.id}')" class="btn btn-soft-rose btn-xs">Tolak</button>
+            ` : ''}
+            ${b.status === 'Terkonfirmasi' ? `<button onclick="updateBookingStatus('${b.id}', 'Dalam Proses')" class="btn btn-soft-purple btn-xs">Proses</button>` : ''}
+            ${(b.status === 'Terkonfirmasi' || b.status === 'Dalam Proses') ? `
+              <button onclick="completeBooking('${b.id}')" class="btn btn-emerald btn-xs">${pay.remaining > 0 ? 'Pelunasan' : 'Selesai'}</button>
+            ` : ''}
+            <button onclick="openBookingDetail('${b.id}')" class="btn btn-ghost btn-xs">Detail</button>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    function openProofZoom(imgSrc, caption) {
+      document.getElementById('proofZoomImg').src = imgSrc;
+      document.getElementById('proofZoomCaption').textContent = caption || '';
+      openModal('proofZoomModal');
+    }
+
+    function simulateUploadDpProof(id) {
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+      b.dpMethod = b.dpMethod || 'Transfer BCA';
+      b.dpSenderName = b.customerName;
+      b.dpUploadedAt = '2026-11-27 08:40';
+      b.dpProofImage = createSampleReceiptSvg('TRANSFER BANK', b.customerName, formatRupiah(b.dpAmount), 'REF-' + Date.now().toString().slice(-6));
+      b.paymentStatus = 'Menunggu Verifikasi DP';
+      saveState();
+      openBookingDetail(id);
+      showToast('Simulasi bukti bayar DP berhasil dilampirkan.', 'info');
+    }
+
+    function openBookingDetail(id) {
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+      const pay = getBookingPaymentMeta(b);
+
+      document.getElementById('bookingDetailContent').innerHTML = `
+        <div style="padding:14px; border-radius:16px; background:var(--bg-peach); border:1px solid var(--border-peach); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <p style="font-size:11px; color:#64748b;">Kode Pesanan</p>
+            <strong>${b.id} • ${b.type}</strong>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+            ${getPaymentBadge(pay.payStatus, pay.remaining)}
+            ${getStatusBadge(b.status)}
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="font-size:12px;">
+          <div><span style="color:#94a3b8; display:block;">Pelanggan</span><strong>${b.customerName}</strong></div>
+          <div><span style="color:#94a3b8; display:block;">No. WhatsApp</span><strong>${b.phone}</strong></div>
+          <div><span style="color:#94a3b8; display:block;">Layanan</span><strong>${b.serviceName}</strong></div>
+          <div><span style="color:#94a3b8; display:block;">Jadwal</span><strong style="color:#e15b78;">${formatDateID(b.date)} • ${b.time} WIB</strong></div>
+        </div>
+
+        <div class="grid-3col" style="gap:10px; font-size:12px;">
+          <div style="padding:10px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0;">
+            <span style="color:#94a3b8; display:block;">Total Harga</span>
+            <strong>${formatRupiah(b.price)}</strong>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:#ecfdf5; border:1px solid #a7f3d0;">
+            <span style="color:#047857; display:block;">DP 50% (${b.dpVerified ? 'Terverifikasi' : 'Menunggu'})</span>
+            <strong style="color:#059669;">${formatRupiah(b.dpAmount)}</strong>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:#fffbeb; border:1px solid #fde68a;">
+            <span style="color:#b45309; display:block;">Sisa Pelunasan</span>
+            <strong style="color:#b45309;">${formatRupiah(pay.remaining)}</strong>
+          </div>
+        </div>
+
+        <div style="padding:12px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong>🧾 Bukti Pembayaran DP (${b.dpMethod || 'Transfer / E-Wallet'})</strong>
+            <span style="font-size:11px; color:#64748b;">${b.dpUploadedAt || 'Belum ada waktu unggah'}</span>
+          </div>
+          ${b.dpProofImage ? `
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+              <img src="${b.dpProofImage}" alt="Bukti DP" onclick="openProofZoom('${b.dpProofImage}', 'Bukti DP ${b.id} — ${b.customerName} (${formatRupiah(b.dpAmount)})')" style="width:150px; height:92px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1; cursor:zoom-in;" />
+              <div style="flex:1; min-width:160px;">
+                <p><strong>Pengirim:</strong> ${b.dpSenderName || b.customerName}</p>
+                <p style="margin-top:2px;"><strong>Nominal Wajib:</strong> ${formatRupiah(b.dpAmount)}</p>
+                <button type="button" onclick="openProofZoom('${b.dpProofImage}', 'Bukti DP ${b.id} — ${b.customerName} (${formatRupiah(b.dpAmount)})')" class="btn btn-white btn-xs" style="margin-top:8px; color:#e15b78;">🔍 Perbesar Struk</button>
+              </div>
+            </div>
+          ` : `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="color:#64748b;">Belum ada lampiran gambar bukti transfer.</span>
+              ${b.status === 'Menunggu DP' ? `<button type="button" onclick="simulateUploadDpProof('${b.id}')" class="btn btn-white btn-xs">+ Simulasi Bukti DP</button>` : ''}
+            </div>
+          `}
+        </div>
+
+        ${b.status === 'Menunggu DP' ? `
+          <div>
+            <label class="form-label">Alasan Penolakan Bukti DP (Isi jika bukti ditolak)</label>
+            <input type="text" id="dpRejectReasonInput" placeholder="Contoh: Nominal transfer kurang / foto struk buram" class="form-control form-control-sm" />
+          </div>
+        ` : ''}
+
+        <div style="padding:10px 12px; border-radius:12px; background:#fff1f3; border:1px solid #fecdd3; font-size:11px; color:#9f1239;">
+          <strong>Aturan Salon:</strong> DP bersifat <em>non-refundable</em> dan toleransi keterlambatan kedatangan adalah 15 menit.
+        </div>
+
+        <div style="padding:10px 12px; border-radius:12px; background:#f8fafc; border:1px solid #e2e8f0; font-size:12px;">
+          <strong>Catatan:</strong> <span style="color:#475569;">${b.notes || '-'}</span>
+        </div>
+      `;
+
+      document.getElementById('bookingDetailActions').innerHTML = `
+        <button onclick="closeModal('bookingDetailModal')" class="btn btn-ghost btn-sm">Tutup</button>
+        ${b.status === 'Menunggu DP' ? `
+          <button onclick="rejectBooking('${b.id}', document.getElementById('dpRejectReasonInput')?.value || ''); closeModal('bookingDetailModal');" class="btn btn-soft-rose btn-sm">Tolak Bukti</button>
+          <button onclick="confirmBooking('${b.id}'); closeModal('bookingDetailModal');" class="btn btn-emerald btn-sm">Konfirmasi DP</button>
+        ` : ''}
+        ${(b.status === 'Terkonfirmasi' || b.status === 'Dalam Proses') ? `
+          <button onclick="markBookingNoShow('${b.id}'); closeModal('bookingDetailModal');" class="btn btn-soft-rose btn-sm">Hangus (>15 Menit)</button>
+          <button onclick="closeModal('bookingDetailModal'); completeBooking('${b.id}');" class="btn btn-emerald btn-sm">${pay.remaining > 0 ? 'Catat Pelunasan' : 'Selesaikan'}</button>
+        ` : ''}
+      `;
+      openModal('bookingDetailModal');
+    }
+
+    function confirmBooking(id) {
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+      b.status = 'Terkonfirmasi';
+      b.dpVerified = true;
+      b.paymentStatus = Number(b.dpAmount) >= Number(b.price) ? 'Lunas' : 'DP Terbayar';
+      if (!appState.transactions.some(t => t.bookingId === id) && b.dpAmount > 0) {
+        appState.transactions.unshift({
+          id: 'TRX-' + Date.now().toString().slice(-4),
+          type: 'income',
+          date: b.date,
+          desc: `DP Terverifikasi ${b.id} — ${b.customerName} (${b.serviceName})`,
+          amount: Number(b.dpAmount),
+          bookingId: b.id
+        });
+      }
+      saveState();
+      showToast(`Pesanan ${id} dikonfirmasi & DP masuk ke laporan pemasukan!`, 'success');
+    }
+
+    function rejectBooking(id, reason = '') {
+      const cleanReason = (reason || '').trim();
+      openConfirmModal('Tolak Pesanan / Bukti DP?', `Pesanan ${id} akan ditolak${cleanReason ? ` (${cleanReason})` : ''} dan slot waktu dibuka kembali.`, () => {
+        const b = appState.bookings.find(item => item.id === id);
+        if (b) {
+          b.status = 'Ditolak';
+          b.paymentStatus = 'Bukti Ditolak';
+          if (cleanReason) b.notes = `${b.notes ? b.notes + ' | ' : ''}Ditolak: ${cleanReason}`;
+        }
+        saveState();
+        closeModal('confirmModal');
+        showToast(`Pesanan ${id} telah ditolak.`, 'warning');
+      });
+    }
+
+    function markBookingNoShow(id) {
+      openConfirmModal('Tandai Hangus (>15 Menit)?', `Pelanggan melewati toleransi 15 menit. Sesuai aturan bisnis, DP ${id} hangus (non-refundable) dan tidak dikembalikan.`, () => {
+        const b = appState.bookings.find(item => item.id === id);
+        if (b) {
+          b.status = 'Ditolak';
+          b.paymentStatus = 'Hangus (Non-Refundable)';
+          b.notes = `${b.notes ? b.notes + ' | ' : ''}Hangus (No-show > 15 menit, DP Non-Refundable)`;
+        }
+        saveState();
+        closeModal('confirmModal');
+        showToast(`Pesanan ${id} ditandai hangus (DP non-refundable tetap tercatat).`, 'warning');
+      });
+    }
+
+    function updateBookingStatus(id, newStatus) {
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+      b.status = newStatus;
+      saveState();
+      showToast(`Status pesanan ${id} diubah menjadi "${newStatus}".`, 'success');
+    }
+
+    function completeBooking(id) {
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+      const pay = getBookingPaymentMeta(b);
+
+      if (pay.remaining <= 0) {
+        b.status = 'Selesai';
+        b.paymentStatus = 'Lunas';
+        saveState();
+        showToast(`Perawatan ${id} selesai! Pembayaran sudah lunas.`, 'success');
+        return;
+      }
+
+      document.getElementById('settleBookingId').value = b.id;
+      document.getElementById('settleNote').value = '';
+      document.getElementById('settlementSummaryBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Pelanggan &amp; Layanan:</span>
+          <strong>${b.customerName} (${b.id})</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+          <span>Total Biaya Treatment:</span>
+          <strong>${formatRupiah(b.price)}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span>DP Sudah Dibayar:</span>
+          <strong style="color:#059669;">-${formatRupiah(pay.effectivePaid)}</strong>
+        </div>
+        <div style="padding-top:6px; border-top:1px dashed #f5d3ce; display:flex; justify-content:space-between; font-size:14px;">
+          <strong>Sisa Pelunasan:</strong>
+          <strong style="color:#e15b78;">${formatRupiah(pay.remaining)}</strong>
+        </div>
+      `;
+      openModal('settlementModal');
+    }
+
+    function submitSettlementForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('settleBookingId').value;
+      const method = document.getElementById('settleMethod').value;
+      const extraNote = document.getElementById('settleNote').value.trim();
+      const b = appState.bookings.find(item => item.id === id);
+      if (!b) return;
+
+      const pay = getBookingPaymentMeta(b);
+      b.status = 'Selesai';
+      b.dpVerified = true;
+      b.paymentStatus = 'Lunas';
+
+      if (pay.remaining > 0) {
+        appState.transactions.unshift({
+          id: 'TRX-' + Date.now().toString().slice(-4),
+          type: 'income',
+          date: b.date,
+          desc: `Pelunasan ${b.id} (${method}) — ${b.customerName} (${b.serviceName})`,
+          amount: pay.remaining,
+          bookingId: b.id
+        });
+      }
+      if (extraNote) {
+        b.notes = `${b.notes ? b.notes + ' | ' : ''}Pelunasan ${method}: ${extraNote}`;
+      }
+
+      saveState();
+      closeModal('settlementModal');
+      showToast(`Pelunasan ${id} via ${method} tercatat & layanan selesai!`, 'success');
+    }
+
+    function renderBookingHolidayBanner() {
+      const banner = document.getElementById('bookingHolidayBanner');
+      const textEl = document.getElementById('bookingHolidayBannerText');
+      const affected = appState.bookings.filter(b => b.status !== 'Ditolak' && b.status !== 'Selesai' && getHolidayByDate(b.date));
+      if (affected.length > 0) {
+        banner.classList.remove('hidden');
+        textEl.innerHTML = `<strong>Peringatan Jadwal &amp; Hari Libur:</strong> Terdapat <strong>${affected.length} pesanan aktif</strong> yang bertepatan dengan tanggal hari libur salon.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function openExtraOrderModalWithDate() {
+      openExtraOrderModal(selectedCalendarDate);
+    }
+
+    function openHolidayModal() {
+      resetHolidayForm();
+      clearHolidayAlert();
+      renderHolidayList();
+      openModal('holidayModal');
+    }
+
+    function showHolidayAlert(message, type = 'error') {
+      const el = document.getElementById('holidayModalAlert');
+      const colors = { error: '#fff1f2', warning: '#fffbeb', success: '#ecfdf5' };
+      const textColors = { error: '#9f1239', warning: '#92400e', success: '#065f46' };
+      el.style.background = colors[type];
+      el.style.color = textColors[type];
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function clearHolidayAlert() { document.getElementById('holidayModalAlert').classList.add('hidden'); }
+
+    function resetHolidayForm() {
+      document.getElementById('holidayEditOldDate').value = '';
+      document.getElementById('newHolidayDate').value = '';
+      document.getElementById('newHolidayNote').value = '';
+      document.getElementById('cancelEditHolidayBtn').classList.add('hidden');
+      document.getElementById('submitHolidayBtn').textContent = '+ Tambah';
+    }
+
+    function startEditHoliday(dateStr) {
+      const h = getHolidayByDate(dateStr);
+      if (!h) return;
+      document.getElementById('holidayEditOldDate').value = h.date;
+      document.getElementById('newHolidayDate').value = h.date;
+      document.getElementById('newHolidayNote').value = h.note;
+      document.getElementById('cancelEditHolidayBtn').classList.remove('hidden');
+      document.getElementById('submitHolidayBtn').textContent = '✓ Simpan';
+    }
+
+    function renderHolidayList() {
+      const container = document.getElementById('holidayListContainer');
+      const sorted = [...appState.holidays].sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('holidayCountLabel').textContent = `${sorted.length} Tanggal`;
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<p style="font-size:12px; color:#94a3b8; text-align:center; padding:18px; background:#f8fafc; border-radius:12px;">Belum ada tanggal libur diatur.</p>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(h => `
+        <div style="padding:10px 14px; border-radius:12px; background:#fffbeb; border:1px solid #fde68a; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+          <div>
+            <strong>${formatDateID(h.date)}</strong>
+            <p style="color:#64748b;">${h.note}</p>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="startEditHoliday('${h.date}')" class="btn btn-white btn-xs">✏️</button>
+            <button type="button" onclick="removeHoliday('${h.date}')" class="btn btn-soft-rose btn-xs">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveHolidayForm(e) {
+      e.preventDefault();
+      clearHolidayAlert();
+      const oldDate = document.getElementById('holidayEditOldDate').value;
+      const date = document.getElementById('newHolidayDate').value;
+      const note = document.getElementById('newHolidayNote').value.trim() || 'Hari Libur Resmi Salon';
+
+      if (!date) { showHolidayAlert('Pilih tanggal hari libur terlebih dahulu.', 'error'); return; }
+      if (!oldDate && date < getTodayDateStr()) { showHolidayAlert('Tanggal yang sudah berlalu tidak dapat dipilih.', 'error'); return; }
+      if (appState.holidays.some(h => h.date === date && h.date !== oldDate)) { showHolidayAlert('Tanggal tersebut sudah terdaftar sebagai hari libur.', 'warning'); return; }
+
+      if (oldDate) {
+        const idx = appState.holidays.findIndex(h => h.date === oldDate);
+        if (idx !== -1) appState.holidays[idx] = { date, note };
+      } else {
+        appState.holidays.push({ date, note });
+      }
+      saveState();
+      resetHolidayForm();
+      renderHolidayList();
+      showHolidayAlert('Hari libur salon berhasil disimpan!', 'success');
+    }
+
+    function removeHoliday(dateStr) {
+      openConfirmModal('Hapus Hari Libur?', `Tanggal ${formatDateID(dateStr)} akan dibuka kembali.`, () => {
+        appState.holidays = appState.holidays.filter(h => h.date !== dateStr);
+        saveState();
+        renderHolidayList();
+        closeModal('confirmModal');
+        showToast('Hari libur dihapus.', 'success');
+      });
+    }
+
+
+    function pageInit() {
+      const params = new URLSearchParams(window.location.search);
+      const d = params.get('date');
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        selectedCalendarDate = d;
+        const [y, m] = d.split('-');
+        calendarViewDate = new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
+      }
+      const status = params.get('status');
+      if (status) document.getElementById('filterBookingStatus').value = status;
+      const q = params.get('q');
+      if (q) {
+        document.getElementById('searchBookingInput').value = q;
+        const g = document.getElementById('globalQuickSearch');
+        if (g) g.value = q;
+      }
+    }
+
+    function pageRender() {
+      renderDashboardCalendar();
+      renderBookings();
+      renderBookingHolidayBanner();
+    }
+
+  </script>
+</body>
+</html>
